@@ -18,4 +18,5 @@ export { WarningCircleIcon as WarningCircle } from 'phosphor-react-native/src/ic
 export { WifiSlashIcon as WifiSlash } from 'phosphor-react-native/src/icons/WifiSlash';
 export { XIcon as X } from 'phosphor-react-native/src/icons/X';
 export { XCircleIcon as XCircle } from 'phosphor-react-native/src/icons/XCircle';
+export { SignOutIcon as SignOut } from 'phosphor-react-native/src/icons/SignOut';
 export type { IconProps } from 'phosphor-react-native';

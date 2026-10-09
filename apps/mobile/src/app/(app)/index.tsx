@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { ArrowUpRight, ChatCircleText, HandCoins, Package, Plus, Receipt, Tag, TrendUp } from '@/ui/icons';
+import { displayNameOf, useAuth } from '@/auth/AuthProvider';
 import { formatLongDate, formatTime } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { PreviewLabel } from '@/preview/PreviewLabel';
@@ -14,6 +15,7 @@ const kindLabel = { sale: 'Sale', expense: 'Expense', debt_payment: 'Debt repaid
 
 export default function Today() {
   const { colors } = useTheme();
+  const { session } = useAuth();
   const { currency, today } = sample;
   const change = today.profit - today.profitYesterday;
 
@@ -38,13 +40,13 @@ export default function Today() {
           <Text variant="title">{sample.businessName}</Text>
         </View>
         <Pressable
-          onPress={() => router.push('/design')}
+          onPress={() => router.push('/account')}
           accessibilityRole="button"
-          accessibilityLabel="Open the design gallery"
+          accessibilityLabel="Your account"
           hitSlop={4}
           style={[styles.avatar, { backgroundColor: colors.surface, borderColor: colors.ruleStrong }]}
         >
-          <Text variant="label">{sample.ownerInitial}</Text>
+          <Text variant="label">{displayNameOf(session).charAt(0).toUpperCase()}</Text>
         </Pressable>
       </View>
 

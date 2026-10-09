@@ -6,7 +6,6 @@ import type { CurrencyCode } from '@/lib/money';
 
 export const sample = {
   businessName: 'Ade Stores',
-  ownerInitial: 'A',
   currency: 'NGN' as CurrencyCode,
   today: {
     sales: 4_820_000,

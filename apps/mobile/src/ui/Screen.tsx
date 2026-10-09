@@ -14,7 +14,7 @@ type Props = {
 export function Screen({ children, header, footer, scroll = true }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const content = <View style={styles.column}>{children}</View>;
+  const content = <View style={[styles.column, !scroll && styles.fill]}>{children}</View>;
 
   return (
     <KeyboardAvoidingView

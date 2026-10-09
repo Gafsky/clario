@@ -37,7 +37,9 @@
             "backgroundColor": "#101512"
           }
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-web-browser"
     ],
     "scheme": "clario",
     "experiments": {

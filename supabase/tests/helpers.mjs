@@ -22,6 +22,7 @@ const SUPABASE_STANDIN = `
     id uuid primary key default gen_random_uuid(),
     phone text,
     email text,
+    raw_user_meta_data jsonb not null default '{}'::jsonb,
     created_at timestamptz not null default now()
   );
   create function auth.uid() returns uuid language sql stable as $$

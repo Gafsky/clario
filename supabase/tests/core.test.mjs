@@ -399,3 +399,17 @@ test('malformed or unsafe input is rejected with a clear error', async () => {
     `select public.record_sale($1, $2, $3::jsonb, now() + interval '7 days')`,
     [uuid(), businessId, JSON.stringify([{ product_id: shirt, quantity: 1, total_minor: 100 }])])), /invalid_input/);
 });
+
+// ------------------------------------------------------ sign-in profiles
+
+test('a new account takes its display name from Google, safely', async () => {
+  const insert = async (meta) => {
+    const { rows } = await db.query(
+      `insert into auth.users (raw_user_meta_data) values ($1::jsonb) returning id`, [JSON.stringify(meta)]);
+    return one(db, `select display_name from public.profiles where user_id = $1`, [rows[0].id]);
+  };
+  assert.equal(await insert({ full_name: 'Adeola Bello' }), 'Adeola Bello');
+  assert.equal(await insert({ name: '  Tunde  ' }), 'Tunde');
+  assert.equal(await insert({}), null);
+  assert.equal((await insert({ full_name: 'x'.repeat(200) })).length, 80);
+});

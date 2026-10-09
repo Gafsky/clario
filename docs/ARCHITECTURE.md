@@ -39,6 +39,20 @@ The app never writes tables directly. Hiding a button is never the only protecti
 5. **Permissions as data**: roles map to named permissions (`docs/DATA_MODEL.md`), so the matrix can
    change without rewriting security rules.
 
+## Sign-in (Stage 3)
+
+- **Google** (all phones): Supabase OAuth with PKCE in the system's secure browser sheet
+  (`expo-web-browser`). Works in Expo Go and release builds. Planned upgrade: native one-tap Google
+  sign-in once we use development builds.
+- **Apple** (iPhone only): native Sign in with Apple (`expo-apple-authentication`) + `signInWithIdToken`
+  with a hashed nonce. Apple requires it in any iOS app that offers Google sign-in.
+- **Email codes / phone SMS**: not offered yet. Supabase's free email can't send codes (templates are
+  locked without a custom email provider) and is limited to 2 emails/hour.
+- **Session storage**: phone Keychain/Keystore via `expo-secure-store`, this-device-only, split into
+  ≤2 KB pieces (`src/lib/chunkedStorage.ts`). Sign-out is per device.
+- Before production: remove `exp://**` from Supabase's allowed redirect URLs (Expo Go only), add the
+  release app's Apple bundle ID, and publish the Google consent screen.
+
 ## Offline
 
 Not implemented yet, by design. The ledger is already shaped for it (client-generated IDs, idempotent
