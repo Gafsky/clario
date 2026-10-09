@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isMember(businessId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/businesses/$(businessId)/members/$(request.auth.uid));
+    }
+
+    function myRole(businessId) {
+      return get(/databases/$(database)/documents/businesses/$(businessId)/members/$(request.auth.uid)).data.role;
+    }
+
+    function hasRole(businessId, allowedRoles) {
+      return isMember(businessId) && myRole(businessId) in allowedRoles;
+    }
+
+    match /businesses/{businessId} {
+      allow read: if isMember(businessId);
+      allow update: if hasRole(businessId, ["owner"]);
+      allow create: if isSignedIn();
+
+      match /members/{userId} {
+        allow read: if isMember(businessId);
+        allow write: if hasRole(businessId, ["owner"]);
+      }
+
+      match /products/{productId} {
+        allow read: if isMember(businessId);
+        allow write: if hasRole(businessId, ["owner", "manager", "staff"]);
+      }
+
+      match /sales/{saleId} {
+        allow read: if isMember(businessId);
+        allow write: if hasRole(businessId, ["owner", "manager", "staff"]);
+      }
+
+      match /expenses/{expenseId} {
+        allow read: if isMember(businessId);
+        allow write: if hasRole(businessId, ["owner", "manager", "staff"]);
+      }
+
+      match /debts/{debtId} {
+        allow read: if isMember(businessId);
+        allow write: if hasRole(businessId, ["owner", "manager"]);
+      }
+
+      match /goals/{goalId} {
+        allow read: if isMember(businessId);
+        allow write: if hasRole(businessId, ["owner", "manager"]);
+      }
+
+      match /alerts/{alertId} {
+        allow read: if isMember(businessId);
+        allow write: if false; // only Cloud Functions write alerts
+      }
+
+      match /auditLog/{logId} {
+        allow read: if hasRole(businessId, ["owner", "manager"]);
+        allow write: if false; // only Cloud Functions write audit log entries
+      }
+
+      match /chatHistory/{messageId} {
+        allow read, write: if isMember(businessId);
+      }
+    }
+
+    match /users/{userId} {
+      allow read, update: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn();
+    }
+  }
+}

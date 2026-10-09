@@ -1,0 +1,16 @@
+{
+  "dashboard.title": "Dashboard",
+  "dashboard.healthScore": "Business Health Score",
+  "sales.title": "Sales",
+  "sales.add": "Log a sale",
+  "inventory.title": "Inventory",
+  "inventory.lowStock": "Restock needed",
+  "debts.title": "Debts",
+  "expenses.title": "Expenses",
+  "goals.title": "Goals",
+  "chat.title": "Clario",
+  "reports.title": "Reports",
+  "team.title": "Team",
+  "settings.title": "Settings",
+  "offline.banner": "Offline — changes will sync later"
+}

@@ -1,0 +1,58 @@
+# Clario architecture
+
+Status: Stage 1 (2026-10-09). Decisions approved by the founder are marked ✅.
+
+## Stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Mobile app ✅ | Expo (React Native) + TypeScript | Real native iOS/Android apps; iOS builds in the cloud (no Mac needed); over-the-air fixes |
+| Backend ✅ | Supabase: Postgres + Auth + Edge Functions | Financial data needs relations, constraints, atomic transactions and field-level permissions |
+| Business logic | Postgres functions (`supabase/migrations`) | Every write is validated and permission-checked next to the data, in one transaction |
+| AI | Server-side only (Supabase Edge Function). Provider chosen at Stage 10 | Keys never reach the phone; AI only sees permission-filtered data |
+| Payments | Decided at Stage 13 (see "App store billing" below) | |
+
+## How a request flows
+
+```
+Phone app ──(signed-in session)──► Supabase API
+                                     │
+                     reads ──────────┤ row-level security filters rows by business + permission
+                     writes ─────────┤ only via functions like record_sale(), which
+                                     │   1. check the caller's permission
+                                     │   2. validate input
+                                     │   3. write ledger + stock + cost snapshot atomically
+                     AI questions ───┘ Edge Function → permission-aware data functions → AI provider
+```
+
+The app never writes tables directly. Hiding a button is never the only protection.
+
+## Principles
+
+1. **Business isolation**: every business-owned row has `business_id`; composite foreign keys make
+   cross-business references impossible; tests assert no data leaks between businesses.
+2. **Money**: `bigint` minor units + currency code. Never floating point.
+3. **Append-only ledger**: sales, purchases, expenses, withdrawals, financing and debt payments are
+   entries that are never edited or deleted. Mistakes are fixed with a reversal entry.
+4. **Idempotent writes**: the app generates each entry's ID, so a retry after a dropped connection
+   cannot record a sale twice. This is also the foundation for offline support later.
+5. **Permissions as data**: roles map to named permissions (`docs/DATA_MODEL.md`), so the matrix can
+   change without rewriting security rules.
+
+## Offline
+
+Not implemented yet, by design. The ledger is already shaped for it (client-generated IDs, idempotent
+functions, append-only entries). A proper offline queue will be designed in its own stage — no
+"fake offline".
+
+## Known risks and open items
+
+| Item | Notes |
+|---|---|
+| App store billing | Apple/Google generally require their own in-app billing for digital subscriptions. Paystack inside the app may be rejected. Must be resolved before Stage 13. |
+| Negative stock | Sales are currently allowed to take stock below zero (so a forgotten purchase never blocks a real sale). Founder to confirm. |
+| Credit sales | How a sale paid partly/later links to a debt is defined in Stage 8. |
+| Account deletion | Needed for store approval and privacy; designed in Stage 12. |
+| Business time zones | Period figures take explicit start/end times; "today" must be computed in the business's time zone. |
+| Disk space | ~28 GB free on the dev machine; Android Studio + emulator need ~15 GB. |
+| Tests run on PGlite | Real Postgres 17 in WebAssembly with a stand-in for Supabase auth. Re-run against a real Supabase project once one exists. |
