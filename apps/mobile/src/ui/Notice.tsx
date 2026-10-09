@@ -10,9 +10,9 @@ type Tone = 'info' | 'success' | 'warning' | 'error';
 
 const looks = {
   info: { icon: Info, fg: 'ink', bg: 'sunken' },
-  success: { icon: CheckCircle, fg: 'gain', bg: 'gainTint' },
-  warning: { icon: WarningCircle, fg: 'warn', bg: 'warnTint' },
-  error: { icon: XCircle, fg: 'loss', bg: 'lossTint' },
+  success: { icon: CheckCircle, fg: 'gain', bg: 'gainSoft' },
+  warning: { icon: WarningCircle, fg: 'warn', bg: 'warnSoft' },
+  error: { icon: XCircle, fg: 'loss', bg: 'lossSoft' },
 } as const satisfies Record<Tone, { icon: unknown; fg: keyof Palette; bg: keyof Palette }>;
 
 type Props = { tone?: Tone; title: string; children?: ReactNode; action?: ReactNode };
@@ -46,7 +46,7 @@ export function Notice({ tone = 'info', title, children, action }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', gap: space[3], padding: space[4], borderRadius: radius.md },
+  wrap: { flexDirection: 'row', gap: space[3], padding: space[4], borderRadius: radius.tile + 2 },
   body: { flex: 1, gap: space[1] },
   action: { marginTop: space[2], alignItems: 'flex-start' },
 });

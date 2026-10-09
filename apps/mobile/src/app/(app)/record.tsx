@@ -1,120 +1,152 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
-import { Tag, X } from '@/ui/icons';
-import { formatMoney } from '@/lib/money';
-import { PreviewLabel } from '@/preview/PreviewLabel';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { applyAmountKey, currencies, formatMoney, formatMoneyInputAsTyped, parseMoneyInput, type CurrencyCode } from '@/lib/money';
+import { SampleChip } from '@/preview/SampleChip';
 import { sample } from '@/preview/sample';
-import { space } from '@/theme/tokens';
-import { AmountField, Button, Field, Icon, Notice, Row, Rule, Screen, Stepper, Text } from '@/ui';
+import { useTheme } from '@/theme/ThemeProvider';
+import { radius, space } from '@/theme/tokens';
+import { Button, IconButton, Keypad, Notice, Row, Screen, StateView, Stepper, Text, Tile } from '@/ui';
+import { HandCoins, Package, Receipt, Tag, X } from '@/ui/icons';
 
-export default function RecordSale() {
+const comingLater = {
+  expense: { title: 'Record an expense', icon: Receipt, body: 'Transport, rent, airtime and other running costs, kept separate from what you pay for stock. This comes in Stage 7.' },
+  stock: { title: 'Record stock in', icon: Package, body: 'What you bought, how many and what you paid, so Clario knows your real cost per item. This comes in Stage 5.' },
+  debt: { title: 'Record a debt', icon: HandCoins, body: 'Who owes you, how much and when it’s due, with a reminder. No customer profile needed. This comes in Stage 8.' },
+} as const;
+
+const toRaw = (minor: number, code: CurrencyCode) => formatMoney(minor, code, { symbol: false }).replace(/,/g, '');
+
+export default function Record() {
+  const { kind } = useLocalSearchParams<{ kind?: keyof typeof comingLater }>();
+  const later = kind ? comingLater[kind] : undefined;
+
+  const header = (title: string, showSample = false) => (
+    <View style={styles.header}>
+      <View style={styles.headerTitle}>
+        <Text variant="heading" accessibilityRole="header">
+          {title}
+        </Text>
+        {showSample && <SampleChip />}
+      </View>
+      <IconButton icon={X} label="Close" onPress={() => router.back()} />
+    </View>
+  );
+
+  if (later) {
+    return (
+      <Screen header={header(later.title)}>
+        <StateView icon={later.icon} title="Coming soon" body={later.body} action={{ label: 'Back to Home', onPress: () => router.back() }} />
+      </Screen>
+    );
+  }
+  return <RecordSale header={header('New sale', true)} />;
+}
+
+function RecordSale({ header }: { header: React.ReactNode }) {
+  const { colors } = useTheme();
+  const compact = useWindowDimensions().height < 700;
   const { product, currency } = sample;
   const [quantity, setQuantity] = useState(1);
-  const [amount, setAmount] = useState<number | null>(product.price);
-  const [amountEdited, setAmountEdited] = useState(false);
-  const [customer, setCustomer] = useState('');
+  const [raw, setRaw] = useState(toRaw(product.price, currency));
+  const [edited, setEdited] = useState(false);
   const [attempted, setAttempted] = useState(false);
 
+  const amount = parseMoneyInput(raw, currency);
   const usual = product.price * quantity;
   const profit = amount == null ? null : amount - product.cost * quantity;
 
-  const changeQuantity = (next: number) => {
-    setQuantity(next);
-    // Until the person types their own amount, follow the usual price.
-    if (!amountEdited) setAmount(product.price * next);
-  };
-
   return (
     <Screen
-      header={
-        <View style={styles.header}>
-          <Text variant="title" accessibilityRole="header">
-            Record a sale
-          </Text>
-          <Button label="Close" icon={X} variant="quiet" onPress={() => router.back()} />
+      header={header}
+      footer={
+        <View style={styles.footer}>
+          {attempted && <Notice tone="info" title="Sample only. Nothing was saved." />}
+          <Keypad
+            compact={compact}
+            extraKey={currencies[currency].wholeUnitPrices ? '00' : '.'}
+            onKey={(key) => {
+              setEdited(true);
+              setAttempted(false);
+              setRaw((r) => applyAmountKey(r, key, currency));
+            }}
+          />
+          <Button
+            label={amount ? `Record sale · ${formatMoney(amount, currency)}` : 'Enter the amount'}
+            size="large"
+            fill
+            disabled={!amount}
+            onPress={() => setAttempted(true)}
+          />
         </View>
       }
-      footer={
-        <Button
-          label={amount == null ? 'Record sale' : `Record sale · ${formatMoney(amount, currency)}`}
-          size="large"
-          fill
-          disabled={amount == null || amount === 0}
-          onPress={() => setAttempted(true)}
-        />
-      }
     >
-      <PreviewLabel />
-
-      <Rule />
-      <Row
-        leading={<Icon as={Tag} color="inkMuted" />}
-        title={product.name}
-        detail={`${product.stock} in stock · usually ${formatMoney(product.price, currency)} each`}
-        onPress={() => {}}
-        accessibilityLabel={`Product: ${product.name}. Tap to change.`}
-      />
-
-      <View style={styles.form}>
-        <Stepper label="How many" value={quantity} onChange={changeQuantity} max={999} unit={product.unit} />
-
-        <AmountField
-          label="Amount received"
-          currency={currency}
-          valueMinor={amount}
-          onChangeMinor={(minor) => {
-            setAmountEdited(true);
-            setAmount(minor);
-          }}
-          helper={`Usual price for ${quantity}: ${formatMoney(usual, currency)}`}
-          error={amount === 0 ? 'Enter what the customer paid' : null}
+      <View style={[styles.product, { backgroundColor: colors.surface, borderColor: colors.rule }]}>
+        <Row
+          leading={<Tile icon={Tag} />}
+          title={product.name}
+          detail={`${product.stock} in stock · usually ${formatMoney(product.price, currency)}`}
         />
+        <View style={[styles.qtyRow, { borderTopColor: colors.rule }]}>
+          <Text variant="label" tone="muted">
+            Quantity ({product.unit})
+          </Text>
+          <Stepper
+            label="Quantity"
+            size="small"
+            value={quantity}
+            max={999}
+            unit={product.unit}
+            onChange={(q) => {
+              setQuantity(q);
+              setAttempted(false);
+              // Until the person types their own amount, follow the usual price.
+              if (!edited) setRaw(toRaw(product.price * q, currency));
+            }}
+          />
+        </View>
+      </View>
 
-        {profit != null && amount !== 0 && (
-          <View style={styles.outcome} accessibilityLiveRegion="polite">
-            <Text variant="voiceSmall" tone={profit > 0 ? 'gain' : profit < 0 ? 'loss' : 'ink'}>
+      <View style={[styles.amount, compact && styles.amountCompact]} accessible accessibilityLiveRegion="polite" accessibilityLabel={`Amount received: ${amount ? formatMoney(amount, currency) : 'none yet'}`}>
+        <Text variant="label" tone="muted">
+          Amount received
+        </Text>
+        <Text variant={compact ? 'figureHero' : 'figureEntry'} tone={amount ? 'ink' : 'faint'} numberOfLines={1} adjustsFontSizeToFit>
+          {currencies[currency].symbol}
+          {raw ? formatMoneyInputAsTyped(raw, currency) : '0'}
+        </Text>
+        {profit != null && amount ? (
+          <View style={[styles.pill, { backgroundColor: profit >= 0 ? colors.gainSoft : colors.lossSoft }]}>
+            <Text variant="labelStrong" tone={profit >= 0 ? 'gain' : 'loss'}>
               {profit > 0
-                ? `You’ll make ${formatMoney(profit, currency)} on this sale.`
+                ? `${formatMoney(profit, currency)} profit`
                 : profit < 0
-                  ? `This sale loses ${formatMoney(-profit, currency)}.`
-                  : 'This sale breaks even.'}
+                  ? `${formatMoney(-profit, currency)} loss`
+                  : 'No profit, no loss'}
             </Text>
-            {amount != null && amount < usual && (
-              <Text variant="caption" tone="muted">
-                {formatMoney(usual - amount, currency)} below your usual price.
-              </Text>
-            )}
           </View>
+        ) : (
+          <View style={styles.pillSpace} />
         )}
-
-        <Field
-          label="Customer (optional)"
-          value={customer}
-          onChangeText={setCustomer}
-          placeholder="e.g. Mama Tunde"
-          autoCapitalize="words"
-          returnKeyType="done"
-        />
-
-        {attempted && (
-          <Notice tone="info" title="Preview only — nothing was saved">
-            Recording sales is built in Stage 6, once the app is connected to the database.
-          </Notice>
+        {amount != null && amount < usual && edited && (
+          <Text variant="caption" tone="muted">
+            {formatMoney(usual - amount, currency)} below your usual price
+          </Text>
         )}
       </View>
+
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: space[3],
-    paddingBottom: space[2],
-  },
-  form: { gap: space[6], marginTop: space[6] },
-  outcome: { gap: space[1] },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space[3], paddingBottom: space[2] },
+  headerTitle: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  qtyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: space[2] },
+  amountCompact: { marginVertical: space[2], gap: space[1] },
+  product: { borderRadius: radius.tile + 2, borderWidth: 1, paddingHorizontal: space[3] },
+  amount: { alignItems: 'center', gap: space[2], marginVertical: space[6] },
+  pill: { borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: space[1] },
+  pillSpace: { height: 26 },
+  footer: { gap: space[2] },
 });

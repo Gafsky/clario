@@ -4,10 +4,10 @@ import { Text, type Tone } from './Text';
 type Props = FormatOptions & {
   minor: number;
   currency: CurrencyCode;
-  variant?: 'figureHero' | 'figureLarge' | 'figure' | 'figureSmall';
+  variant?: 'figureHero' | 'figureEntry' | 'figureLarge' | 'figure' | 'figureSmall';
   // 'signed' colours by sign: green when positive, red when negative.
   tone?: Tone | 'signed';
-  align?: 'left' | 'right';
+  align?: 'left' | 'center' | 'right';
 };
 
 export function Money({ minor, currency, variant = 'figure', tone = 'ink', align, ...format }: Props) {

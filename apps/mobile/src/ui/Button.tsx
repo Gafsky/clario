@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import type { IconProps } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { layout, motion, radius, space, type Palette } from '@/theme/tokens';
@@ -20,12 +21,11 @@ type Props = {
   accessibilityHint?: string;
 };
 
-// fg is both a palette key (for the icon) and a text tone.
-const looks: Record<Variant, { bg: keyof Palette | null; fg: 'ink' | 'onInk' | 'loss'; border: keyof Palette | null }> = {
-  primary: { bg: 'ink', fg: 'onInk', border: null },
-  secondary: { bg: null, fg: 'ink', border: 'ruleStrong' },
-  quiet: { bg: null, fg: 'ink', border: null },
-  danger: { bg: null, fg: 'loss', border: 'loss' },
+const looks: Record<Variant, { bg: keyof Palette | null; fg: 'ink' | 'onBrand' | 'loss' | 'brand'; border: keyof Palette | null }> = {
+  primary: { bg: 'brand', fg: 'onBrand', border: null },
+  secondary: { bg: 'surface', fg: 'ink', border: 'ruleStrong' },
+  quiet: { bg: null, fg: 'brand', border: null },
+  danger: { bg: 'surface', fg: 'loss', border: 'ruleStrong' },
 };
 
 export function Button({
@@ -45,7 +45,10 @@ export function Button({
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        if (variant === 'primary') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        onPress?.();
+      }}
       disabled={inactive}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -60,28 +63,23 @@ export function Button({
         look.bg && { backgroundColor: colors[look.bg] },
         look.border && { borderColor: colors[look.border], borderWidth: 1 },
         disabled && styles.disabled,
-        pressed && { opacity: 0.86, transform: reduceMotion ? [] : [{ scale: motion.pressedScale }] },
+        pressed && { opacity: 0.88, transform: reduceMotion ? [] : [{ scale: motion.pressedScale }] },
       ]}
     >
       <View style={[styles.content, loading && styles.hidden]}>
-        {icon && <Icon as={icon} color={look.fg} size={20} weight={variant === 'primary' ? 'bold' : 'regular'} />}
-        <Text variant={size === 'large' ? 'bodyStrong' : 'label'} tone={look.fg}>
+        {icon && <Icon as={icon} color={look.fg} size={20} weight="bold" />}
+        <Text variant={size === 'large' ? 'bodyStrong' : 'labelStrong'} tone={look.fg}>
           {label}
         </Text>
       </View>
-      {loading && <ActivityIndicator style={StyleSheet.absoluteFill} color={colors[look.fg]} />}
+      {loading && <ActivityIndicator style={StyleSheet.absoluteFill} color={colors[look.fg === 'onBrand' ? 'onBrand' : 'ink']} />}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.md,
-    paddingHorizontal: space[5],
-  },
-  large: { minHeight: 56 },
+  base: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.button, paddingHorizontal: space[5] },
+  large: { minHeight: 54 },
   regular: { minHeight: layout.minTouch },
   quiet: { paddingHorizontal: space[3] },
   fill: { alignSelf: 'stretch', flexGrow: 1 },

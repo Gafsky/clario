@@ -1,22 +1,29 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { Minus, Plus } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
-import { layout, radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
 type Props = {
-  label: string;
+  label: string; // for screen readers, e.g. "Quantity"
   value: number;
   onChange: (value: number) => void;
   min?: number;
   max?: number;
   unit?: string;
+  size?: 'regular' | 'small';
 };
 
-export function Stepper({ label, value, onChange, min = 1, max = 9999, unit }: Props) {
+export function Stepper({ label, value, onChange, min = 1, max = 9999, unit, size = 'regular' }: Props) {
+  const small = size === 'small';
   const { colors } = useTheme();
-  const step = (delta: number) => onChange(Math.min(max, Math.max(min, value + delta)));
+  const step = (delta: number) => {
+    const next = Math.min(max, Math.max(min, value + delta));
+    if (next !== value) Haptics.selectionAsync().catch(() => {});
+    onChange(next);
+  };
 
   const button = (delta: number) => {
     const disabled = delta < 0 ? value <= min : value >= max;
@@ -25,10 +32,12 @@ export function Stepper({ label, value, onChange, min = 1, max = 9999, unit }: P
         onPress={() => step(delta)}
         disabled={disabled}
         accessibilityRole="button"
-        accessibilityLabel={delta < 0 ? `One less` : `One more`}
+        accessibilityLabel={delta < 0 ? 'One less' : 'One more'}
+        hitSlop={6}
         style={({ pressed }) => [
           styles.button,
-          { borderColor: colors.ruleStrong },
+          small && styles.buttonSmall,
+          { borderColor: colors.ruleStrong, backgroundColor: colors.surface },
           pressed && { backgroundColor: colors.sunken },
           disabled && styles.disabled,
         ]}
@@ -40,7 +49,7 @@ export function Stepper({ label, value, onChange, min = 1, max = 9999, unit }: P
 
   return (
     <View
-      style={styles.wrap}
+      style={[styles.wrap, small && styles.wrapSmall]}
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
@@ -48,39 +57,28 @@ export function Stepper({ label, value, onChange, min = 1, max = 9999, unit }: P
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
     >
-      <Text variant="label" tone="muted">
-        {label}
-      </Text>
-      <View style={styles.controls}>
-        {button(-1)}
-        <View style={styles.value}>
-          <Text variant="figureLarge" align="center">
-            {value}
+      {button(-1)}
+      <View style={small ? styles.valueSmall : styles.value}>
+        <Text variant={small ? 'heading' : 'figureLarge'} align="center">
+          {value}
+        </Text>
+        {unit && !small && (
+          <Text variant="caption" tone="muted" align="center">
+            {unit}
           </Text>
-          {unit && (
-            <Text variant="caption" tone="muted" align="center">
-              {unit}
-            </Text>
-          )}
-        </View>
-        {button(1)}
+        )}
       </View>
+      {button(1)}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space[2] },
-  controls: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  button: {
-    width: 56,
-    height: 56,
-    minWidth: layout.minTouch,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  value: { flex: 1 },
+  wrap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[5] },
+  button: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  value: { minWidth: 88 },
+  wrapSmall: { gap: space[2] },
+  buttonSmall: { width: 36, height: 36, borderRadius: 18 },
+  valueSmall: { minWidth: 36 },
   disabled: { opacity: 0.35 },
 });

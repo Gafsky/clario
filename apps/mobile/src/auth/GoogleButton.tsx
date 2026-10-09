@@ -51,8 +51,8 @@ export function GoogleButton({ onPress, loading = false, disabled = false }: Pro
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 56,
-    borderRadius: radius.md,
+    minHeight: 54,
+    borderRadius: radius.button,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

@@ -7,7 +7,7 @@ import type { Palette } from '@/theme/tokens';
 // the palette — so icons look like they belong to the same product.
 type Props = {
   as: ComponentType<IconProps>;
-  size?: 16 | 20 | 24 | 32;
+  size?: 16 | 20 | 24 | 28 | 32;
   color?: keyof Palette;
   weight?: 'regular' | 'bold' | 'fill';
 };

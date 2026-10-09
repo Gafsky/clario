@@ -4,27 +4,24 @@ import { CaretRight } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { Icon } from './Icon';
-import { Rule } from './Rule';
 import { Text } from './Text';
 
 type Props = {
   title: string;
   detail?: string;
-  leading?: ReactNode;
+  leading?: ReactNode; // usually <Tile/>
   trailing?: ReactNode; // usually <Money/>
   trailingDetail?: string;
   onPress?: () => void;
-  divider?: boolean;
-  dense?: boolean; // tighter rows for statements (still ≥ 44pt tall)
+  divider?: boolean; // line above this row (off for the first row in a card)
   accessibilityLabel?: string;
 };
 
-// One line of the ledger: what happened on the left, the figure on the right.
-export function Row({ title, detail, leading, trailing, trailingDetail, onPress, divider = true, dense = false, accessibilityLabel }: Props) {
+export function Row({ title, detail, leading, trailing, trailingDetail, onPress, divider = false, accessibilityLabel }: Props) {
   const { colors } = useTheme();
   const body = (
-    <View style={[styles.row, dense && styles.dense]}>
-      {leading && <View style={styles.leading}>{leading}</View>}
+    <View style={[styles.row, divider && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.ruleStrong }]}>
+      {leading}
       <View style={styles.main}>
         <Text variant="bodyStrong" numberOfLines={2}>
           {title}
@@ -45,41 +42,31 @@ export function Row({ title, detail, leading, trailing, trailingDetail, onPress,
           )}
         </View>
       )}
-      {onPress && <Icon as={CaretRight} size={16} color="inkFaint" />}
+      {onPress && <Icon as={CaretRight} size={16} color="inkMuted" />}
     </View>
   );
 
+  if (!onPress) {
+    return (
+      <View accessible={!!accessibilityLabel} accessibilityLabel={accessibilityLabel}>
+        {body}
+      </View>
+    );
+  }
   return (
-    <View>
-      {onPress ? (
-        <Pressable
-          onPress={onPress}
-          accessibilityRole="button"
-          accessibilityLabel={accessibilityLabel}
-          style={({ pressed }) => pressed && { backgroundColor: colors.sunken }}
-        >
-          {body}
-        </Pressable>
-      ) : (
-        <View accessible={!!accessibilityLabel} accessibilityLabel={accessibilityLabel}>
-          {body}
-        </View>
-      )}
-      {divider && <Rule />}
-    </View>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={({ pressed }) => pressed && { opacity: 0.6 }}
+    >
+      {body}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    minHeight: 60,
-    paddingVertical: space[3],
-  },
-  dense: { minHeight: 44, paddingVertical: space[2] },
-  leading: { width: 32, alignItems: 'center' },
-  main: { flex: 1, gap: space[0.5] },
-  trailing: { alignItems: 'flex-end', gap: space[0.5], maxWidth: '50%' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 60, paddingVertical: space[3] },
+  main: { flex: 1, gap: 1 },
+  trailing: { alignItems: 'flex-end', gap: 1, maxWidth: '45%' },
 });

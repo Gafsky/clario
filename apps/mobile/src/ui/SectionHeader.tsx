@@ -7,7 +7,7 @@ type Props = { title: string; action?: { label: string; onPress: () => void } };
 export function SectionHeader({ title, action }: Props) {
   return (
     <View style={styles.wrap}>
-      <Text variant="overline" tone="muted" accessibilityRole="header">
+      <Text variant="labelStrong" tone="muted" accessibilityRole="header">
         {title}
       </Text>
       {action && (

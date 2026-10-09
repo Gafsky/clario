@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatMoney, parseMoneyInput, formatMoneyInputAsTyped, MINUS } from './money.ts';
+import { applyAmountKey, formatMoney, parseMoneyInput, formatMoneyInputAsTyped, MINUS, type AmountKey } from './money.ts';
 
 test('formats naira from kobo', () => {
   assert.equal(formatMoney(1240000, 'NGN'), '₦12,400');
@@ -54,4 +54,18 @@ test('formats while typing without fighting the user', () => {
   assert.equal(formatMoneyInputAsTyped('', 'NGN'), '');
   assert.equal(formatMoneyInputAsTyped('1200.555', 'NGN'), null);
   assert.equal(formatMoneyInputAsTyped('12a', 'NGN'), null);
+});
+
+test('keypad typing builds a valid amount', () => {
+  const type = (keys: AmountKey[], code: 'NGN' | 'USD' = 'NGN') => keys.reduce((raw, k) => applyAmountKey(raw, k, code), '');
+  assert.equal(type(['1', '5', '00', '0']), '15000');
+  assert.equal(type(['0', '00', '7']), '7');
+  assert.equal(type(['1', '2', 'back']), '1');
+  assert.equal(type(['1', '2', 'clear', '9']), '9');
+  assert.equal(type(['.', '5'], 'USD'), '0.5');
+  assert.equal(type(['1', '.', '9', '9', '9'], 'USD'), '1.99');
+  assert.equal(type(['1', '.', '.', '5'], 'USD'), '1.5');
+  assert.equal(type(['back']), '');
+  assert.equal(type(Array(20).fill('9') as AmountKey[]).length, 15);
+  assert.equal(parseMoneyInput(type(['1', '5', '00', '0']), 'NGN'), 1_500_000);
 });

@@ -13,18 +13,21 @@ export type Currency = {
   name: string;
   symbol: string;
   minorUnits: number;
+  // Prices are normally whole units (no kobo/cents in daily trade), so the
+  // keypad offers "00" instead of ".".
+  wholeUnitPrices: boolean;
 };
 
 // Mirrors public.currencies in the database.
 export const currencies: Record<CurrencyCode, Currency> = {
-  NGN: { code: 'NGN', name: 'Nigerian naira', symbol: '₦', minorUnits: 2 },
-  USD: { code: 'USD', name: 'US dollar', symbol: '$', minorUnits: 2 },
-  GBP: { code: 'GBP', name: 'British pound', symbol: '£', minorUnits: 2 },
-  EUR: { code: 'EUR', name: 'Euro', symbol: '€', minorUnits: 2 },
-  GHS: { code: 'GHS', name: 'Ghanaian cedi', symbol: 'GH₵', minorUnits: 2 },
-  KES: { code: 'KES', name: 'Kenyan shilling', symbol: 'KSh', minorUnits: 2 },
-  ZAR: { code: 'ZAR', name: 'South African rand', symbol: 'R', minorUnits: 2 },
-  CAD: { code: 'CAD', name: 'Canadian dollar', symbol: 'CA$', minorUnits: 2 },
+  NGN: { code: 'NGN', name: 'Nigerian naira', symbol: '₦', minorUnits: 2, wholeUnitPrices: true },
+  USD: { code: 'USD', name: 'US dollar', symbol: '$', minorUnits: 2, wholeUnitPrices: false },
+  GBP: { code: 'GBP', name: 'British pound', symbol: '£', minorUnits: 2, wholeUnitPrices: false },
+  EUR: { code: 'EUR', name: 'Euro', symbol: '€', minorUnits: 2, wholeUnitPrices: false },
+  GHS: { code: 'GHS', name: 'Ghanaian cedi', symbol: 'GH₵', minorUnits: 2, wholeUnitPrices: false },
+  KES: { code: 'KES', name: 'Kenyan shilling', symbol: 'KSh', minorUnits: 2, wholeUnitPrices: true },
+  ZAR: { code: 'ZAR', name: 'South African rand', symbol: 'R', minorUnits: 2, wholeUnitPrices: false },
+  CAD: { code: 'CAD', name: 'Canadian dollar', symbol: 'CA$', minorUnits: 2, wholeUnitPrices: false },
 };
 
 export const MINUS = '−'; // a real minus sign, same width as +
@@ -97,4 +100,17 @@ export function formatMoneyInputAsTyped(input: string, code: CurrencyCode): stri
   const normalizedWhole = whole === '' ? '0' : whole.replace(/^0+(?=\d)/, '');
   if (normalizedWhole.length > 15) return null;
   return groupThousands(normalizedWhole) + (frac !== undefined ? '.' + frac : '');
+}
+
+export type AmountKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '00' | '.' | 'back' | 'clear';
+
+// Applies one keypad press to the amount being typed (plain digits and an
+// optional ".", no commas). Keys that would make it invalid are ignored.
+export function applyAmountKey(raw: string, key: AmountKey, code: CurrencyCode): string {
+  if (key === 'clear') return '';
+  if (key === 'back') return raw.slice(0, -1);
+  const formatted = formatMoneyInputAsTyped(raw + key, code);
+  if (formatted === null) return raw;
+  const next = formatted.replace(/,/g, '');
+  return next === '0' ? '' : next; // no leading zeros: typing 0 or 00 first does nothing
 }

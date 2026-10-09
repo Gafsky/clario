@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: space[4],
     borderWidth: 1,
-    borderRadius: radius.md,
+    borderRadius: radius.tile + 2,
   },
   boxLarge: { minHeight: 64 },
   input: { flex: 1, paddingVertical: space[3] },

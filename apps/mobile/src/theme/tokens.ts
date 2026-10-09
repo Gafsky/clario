@@ -1,72 +1,108 @@
-// Clario design tokens. Every colour, size and duration in the app comes from
-// here — screens never invent their own values.
+// Clario design tokens — direction "Emerald" (chosen by the founder, 2026-10-09).
+// Every colour, size and duration in the app comes from here; screens never
+// invent their own values.
 //
-// Concept: "the calm ledger". Warm paper, deep green-black ink, hairline rules
-// instead of boxes, numbers as the hero, and one marigold accent that only
-// ever marks something Clario itself is telling you.
+// Calm and trustworthy, like a good private bank: deep emerald for the brand,
+// clean white cards on a cool off-white canvas, and Familjen Grotesk, whose
+// digits are equal-width so figures line up and which includes ₦ and ₵.
 
 export type ColorScheme = 'light' | 'dark';
 
 export type Palette = {
   canvas: string; // screen background
-  surface: string; // sheets, inputs, raised areas
-  sunken: string; // pressed rows, input wells
-  ink: string; // primary text and primary action fill
-  inkMuted: string; // secondary text (AA on every background)
-  inkFaint: string; // disabled text and decoration only — NOT readable text
-  onInk: string; // text on an ink-filled surface
-  rule: string; // hairlines
-  ruleStrong: string; // input borders, focused dividers
-  accent: string; // Clario's voice marker; graphics only in light mode
+  surface: string; // cards, sheets, inputs
+  sunken: string; // segmented controls, tiles, pressed rows
+  ink: string; // primary text
+  inkMuted: string; // secondary text (≥ 4.5:1 on canvas, surface and sunken)
+  inkFaint: string; // disabled text and decoration only — not readable text
+  rule: string; // card borders and dividers
+  ruleStrong: string; // input borders
+  brand: string; // primary actions, active tab, links on canvas
+  onBrand: string; // text/icons on brand
+  brandSoft: string; // quick-action tiles, avatar
+  link: string;
+  hero: string; // the profit card and sign-in backdrop
+  onHero: string;
+  onHeroMuted: string;
+  heroRule: string;
+  heroBar: string;
+  heroBarOn: string;
+  heroChip: string;
+  heroChipText: string;
+  mark: string; // the dot in the Clario mark
   gain: string;
-  gainTint: string;
+  gainSoft: string;
   loss: string;
-  lossTint: string;
+  lossSoft: string;
   warn: string;
-  warnTint: string;
+  warnSoft: string;
   scrim: string;
+  shadow: string;
 };
 
-// Contrast checked against WCAG 2.2: ink/inkMuted/gain/loss/warn ≥ 4.5:1 on
-// canvas, surface and their tints in both schemes.
+// Contrast checked against WCAG 2.2 AA for every text/background pair.
 export const palettes: Record<ColorScheme, Palette> = {
   light: {
-    canvas: '#F4F1E9',
-    surface: '#FBF9F4',
-    sunken: '#EBE6DA',
-    ink: '#17201C',
-    inkMuted: '#56605A',
-    inkFaint: '#7D857F',
-    onInk: '#F4F1E9',
-    rule: '#DCD5C6',
-    ruleStrong: '#BDB4A2',
-    accent: '#B97A10',
-    gain: '#24704A',
-    gainTint: '#E2EDE3',
-    loss: '#AE3626',
-    lossTint: '#F5E2DC',
-    warn: '#8A5F00',
-    warnTint: '#F3E8CC',
-    scrim: 'rgba(23, 32, 28, 0.32)',
+    canvas: '#F5F7F6',
+    surface: '#FFFFFF',
+    sunken: '#EBF0EE',
+    ink: '#0D1F19',
+    inkMuted: '#5B6A64',
+    inkFaint: '#9AA8A2',
+    rule: '#E2E8E5',
+    ruleStrong: '#CBD5D0',
+    brand: '#0B4A39',
+    onBrand: '#FFFFFF',
+    brandSoft: '#E1EFE8',
+    link: '#0B6B50',
+    hero: '#0B4A39',
+    onHero: '#F2FBF7',
+    onHeroMuted: '#B4CFC4',
+    heroRule: 'rgba(255,255,255,0.14)',
+    heroBar: 'rgba(255,255,255,0.18)',
+    heroBarOn: '#9DE7C3',
+    heroChip: 'rgba(255,255,255,0.13)',
+    heroChipText: '#BFF0D8',
+    mark: '#2FB57F',
+    gain: '#0F7A55',
+    gainSoft: '#DDF2E8',
+    loss: '#B93A26',
+    lossSoft: '#FBE4DE',
+    warn: '#9A5800',
+    warnSoft: '#FBEBD3',
+    scrim: 'rgba(13,31,25,0.4)',
+    shadow: 'rgba(11,74,57,0.35)',
   },
   dark: {
-    canvas: '#101512',
-    surface: '#171D19',
-    sunken: '#0B0F0D',
-    ink: '#ECE7DC',
-    inkMuted: '#A2AAA3',
-    inkFaint: '#7A827C',
-    onInk: '#101512',
-    rule: '#28302B',
-    ruleStrong: '#3C4640',
-    accent: '#E0A63C',
-    gain: '#6DBF8D',
-    gainTint: '#17291E',
-    loss: '#EE8574',
-    lossTint: '#331C17',
-    warn: '#DDB054',
-    warnTint: '#2E2614',
-    scrim: 'rgba(0, 0, 0, 0.5)',
+    canvas: '#0A100E',
+    surface: '#111A17',
+    sunken: '#18231F',
+    ink: '#E6EEEA',
+    inkMuted: '#93A39C',
+    inkFaint: '#55645E',
+    rule: '#1E2925',
+    ruleStrong: '#2C3A35',
+    brand: '#34C08A',
+    onBrand: '#03140D',
+    brandSoft: '#14302A',
+    link: '#5FD3A3',
+    hero: '#0F3B2F',
+    onHero: '#EAF7F1',
+    onHeroMuted: '#9CC2B3',
+    heroRule: 'rgba(255,255,255,0.10)',
+    heroBar: 'rgba(255,255,255,0.12)',
+    heroBarOn: '#7FE0B5',
+    heroChip: 'rgba(255,255,255,0.09)',
+    heroChipText: '#9FEBC6',
+    mark: '#34C08A',
+    gain: '#5BCF95',
+    gainSoft: '#13291F',
+    loss: '#F08573',
+    lossSoft: '#341A15',
+    warn: '#E8B04F',
+    warnSoft: '#2E2412',
+    scrim: 'rgba(0,0,0,0.55)',
+    shadow: 'rgba(0,0,0,0.5)',
   },
 };
 
@@ -75,8 +111,10 @@ export const space = {
   0: 0,
   0.5: 2,
   1: 4,
+  1.5: 6,
   2: 8,
   3: 12,
+  3.5: 14,
   4: 16,
   5: 20,
   6: 24,
@@ -87,73 +125,55 @@ export const space = {
 } as const;
 
 export const layout = {
-  gutter: 20, // screen side padding
+  gutter: 16, // screen side padding
   minTouch: 48, // minimum tap target
   maxContentWidth: 560, // keeps lines readable on tablets
-  hairline: 1,
+  tabBarHeight: 64, // excluding the bottom safe area
 } as const;
 
 export const radius = {
-  sm: 6,
-  md: 10,
-  lg: 14,
+  sm: 8,
+  tile: 12,
+  button: 16,
+  action: 18,
+  card: 22,
+  sheet: 26,
   pill: 999,
 } as const;
 
-// Two families, two jobs:
-//  * IBM Plex Sans — the interface: labels, buttons, data, numbers
-//    (has ₦ and ₵, and its digits are tabular by default so columns align).
-//  * Newsreader — Clario's voice: the sentences Clario says to you.
 export const fonts = {
-  sans: 'IBMPlexSans_400Regular',
-  sansMedium: 'IBMPlexSans_500Medium',
-  sansSemiBold: 'IBMPlexSans_600SemiBold',
-  voice: 'Newsreader_400Regular',
-  voiceMedium: 'Newsreader_500Medium',
-  voiceItalic: 'Newsreader_400Regular_Italic',
+  regular: 'FamiljenGrotesk_400Regular',
+  medium: 'FamiljenGrotesk_500Medium',
+  semibold: 'FamiljenGrotesk_600SemiBold',
+  bold: 'FamiljenGrotesk_700Bold',
 } as const;
 
-type TypeStyle = {
-  fontFamily: string;
-  fontSize: number;
-  lineHeight: number;
-  letterSpacing?: number;
-  textTransform?: 'uppercase';
-};
+type TypeStyle = { fontFamily: string; fontSize: number; lineHeight: number; letterSpacing?: number };
 
 export const type = {
-  // Clario's voice
-  voiceLarge: { fontFamily: fonts.voice, fontSize: 30, lineHeight: 36, letterSpacing: -0.4 },
-  voice: { fontFamily: fonts.voice, fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
-  voiceSmall: { fontFamily: fonts.voice, fontSize: 18, lineHeight: 24 },
+  display: { fontFamily: fonts.semibold, fontSize: 34, lineHeight: 37, letterSpacing: -1 }, // sign-in headline
+  title: { fontFamily: fonts.semibold, fontSize: 22, lineHeight: 28, letterSpacing: -0.4 }, // screen titles
+  heading: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 }, // card titles, top bar
+  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21 },
+  bodyStrong: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, letterSpacing: -0.1 },
+  label: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
+  labelStrong: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18 },
+  caption: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17 },
+  micro: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14 },
 
-  // Interface
-  title: { fontFamily: fonts.sansSemiBold, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
-  heading: { fontFamily: fonts.sansSemiBold, fontSize: 16, lineHeight: 22 },
-  body: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 22 },
-  bodyStrong: { fontFamily: fonts.sansMedium, fontSize: 16, lineHeight: 22 },
-  label: { fontFamily: fonts.sansMedium, fontSize: 14, lineHeight: 18 },
-  caption: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18 },
-  overline: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    lineHeight: 16,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-
-  // Figures (money and counts)
-  figureHero: { fontFamily: fonts.sansMedium, fontSize: 40, lineHeight: 46, letterSpacing: -1 },
-  figureLarge: { fontFamily: fonts.sansMedium, fontSize: 26, lineHeight: 32, letterSpacing: -0.4 },
-  figure: { fontFamily: fonts.sansMedium, fontSize: 16, lineHeight: 22 },
-  figureSmall: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 18 },
+  // Figures — digits are equal-width in this typeface.
+  figureHero: { fontFamily: fonts.semibold, fontSize: 42, lineHeight: 48, letterSpacing: -1.4 },
+  figureEntry: { fontFamily: fonts.semibold, fontSize: 48, lineHeight: 54, letterSpacing: -1.6 },
+  figureLarge: { fontFamily: fonts.semibold, fontSize: 24, lineHeight: 30, letterSpacing: -0.6 },
+  figure: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21 },
+  figureSmall: { fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 18 },
 } satisfies Record<string, TypeStyle>;
 
 export type TypeVariant = keyof typeof type;
 
 export const motion = {
-  quick: 120, // press feedback
-  base: 200, // most transitions
-  gentle: 280, // sheets, larger moves
-  pressedScale: 0.98,
+  quick: 120,
+  base: 200,
+  gentle: 280,
+  pressedScale: 0.97,
 } as const;

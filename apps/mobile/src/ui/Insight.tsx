@@ -1,31 +1,38 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
-import { space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
+import { LogoMark } from './Logo';
 import { Text } from './Text';
 
-type Props = { label?: string; children: string; footer?: ReactNode };
+type Props = { children: string; action?: { label: string; onPress: () => void } };
 
-// Clario speaking. The marigold mark and the serif voice are reserved for
-// things Clario tells you, so people learn to recognise them at a glance.
-export function Insight({ label = 'Clario noticed', children, footer }: Props) {
+// Something Clario noticed. Always carries the Clario mark so people learn to
+// recognise advice from Clario at a glance.
+export function Insight({ children, action }: Props) {
   const { colors } = useTheme();
   return (
-    <View style={styles.wrap} accessible accessibilityLabel={`${label}. ${children}`}>
-      <View style={styles.head}>
-        <View style={[styles.mark, { backgroundColor: colors.accent }]} />
-        <Text variant="overline" tone="muted">
-          {label}
-        </Text>
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.rule }]}>
+      <View style={styles.head} accessible accessibilityLabel={`Clario insight. ${children}`}>
+        <View style={styles.label}>
+          <LogoMark size={18} variant="brand" />
+          <Text variant="labelStrong">Clario insight</Text>
+        </View>
+        <Text variant="body">{children}</Text>
       </View>
-      <Text variant="voiceSmall">{children}</Text>
-      {footer}
+      {action && (
+        <Pressable onPress={action.onPress} accessibilityRole="button" hitSlop={10} style={styles.action}>
+          <Text variant="labelStrong" tone="link">
+            {action.label}
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space[2] },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  mark: { width: 8, height: 8, borderRadius: 4 },
+  card: { borderRadius: radius.card, borderWidth: 1, padding: space[3.5], gap: space[2] },
+  head: { gap: space[2] },
+  label: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  action: { alignSelf: 'flex-start' },
 });
