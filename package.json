@@ -5,6 +5,7 @@
     "test:db": "node --test \"supabase/tests/*.test.mjs\""
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.8"
+    "@electric-sql/pglite": "0.5.8",
+    "supabase": "^2.120.0"
   }
 }
