@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { listLowStock, type LowStock } from '@/features/products/api';
 import type { EntryRow } from '@/lib/entries';
+import { phoneTimezone } from '@/lib/phoneTimezone';
 import { supabase } from '@/lib/supabase';
 
 export type Period = 'today' | 'week' | 'month';
@@ -43,7 +44,7 @@ export function useHomeData(businessId: string, period: Period, canSeeProducts: 
 
       const lowStockRequest = canSeeProducts ? listLowStock(businessId).then((rows) => ({ rows, error: null }), (error) => ({ rows: [] as LowStock[], error })) : Promise.resolve({ rows: [] as LowStock[], error: null });
       const [summary, recent, low, products] = await Promise.all([
-        supabase.rpc('home_summary', { p_business_id: businessId, p_period: period }),
+        supabase.rpc('home_summary', { p_business_id: businessId, p_period: period, p_timezone: phoneTimezone() ?? null }),
         supabase
           .from('entries')
           .select('id, kind, occurred_at, amount_minor, counterparty_name, expense_category, reverses_entry_id, entry_lines(quantity, products(name))')

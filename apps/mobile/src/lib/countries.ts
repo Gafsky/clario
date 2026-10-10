@@ -1,7 +1,7 @@
 import type { CurrencyCode } from './money';
 
-// timezone: set for countries with one time zone. For countries with several
-// (US, Canada) the phone's own time zone is used instead.
+// timezone: the country's zone where it has only one. Used only as a fallback
+// when the phone doesn't report its own time zone.
 export type Country = { code: string; name: string; flag: string; currency: CurrencyCode; timezone?: string };
 
 // Countries whose currency Clario supports today. More come with more currencies.
@@ -35,8 +35,8 @@ export function countryByCode(code: string): Country | undefined {
   return countries.find((c) => c.code === code.toUpperCase());
 }
 
-// Where the business is decides what "today" means, not the phone's settings
-// (a Lagos shop owner with a phone set to London time still needs Lagos days).
+// Founder decision (2026-10-10): "today" follows the phone's time zone. The
+// country's zone is only a fallback when the phone doesn't report one.
 export function timezoneFor(country: Country, phoneTimezone: string | null | undefined): string {
-  return country.timezone ?? phoneTimezone ?? 'UTC';
+  return phoneTimezone || country.timezone || 'UTC';
 }

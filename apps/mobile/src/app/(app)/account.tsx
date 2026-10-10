@@ -6,6 +6,7 @@ import { signOut } from '@/auth/signIn';
 import { useCurrentBusiness } from '@/business/BusinessProvider';
 import { countryByCode } from '@/lib/countries';
 import { currencies } from '@/lib/money';
+import { phoneTimezone } from '@/lib/phoneTimezone';
 import { initialsOf } from '@/lib/names';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
@@ -65,7 +66,12 @@ export default function Account() {
           <Row
             divider
             title={country ? `${country.flag}  ${country.name}` : business.countryCode}
-            detail={`${currencies[business.currencyCode]?.name ?? business.currencyCode} (${currencies[business.currencyCode]?.symbol ?? ''}) · ${business.timezone}`}
+            detail={`${currencies[business.currencyCode]?.name ?? business.currencyCode} (${currencies[business.currencyCode]?.symbol ?? ''})`}
+          />
+          <Row
+            divider
+            title="“Today” follows this phone’s time"
+            detail={phoneTimezone() ?? business.timezone}
           />
         </Card>
 

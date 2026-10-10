@@ -87,3 +87,21 @@ test('Home figures are private to the business', async () => {
   await assert.rejects(as(db, null, (tx) => tx.query(`select public.home_summary($1, 'today')`, [biz])), /permission denied/);
   await assert.rejects(as(db, owner, (tx) => tx.query(`select public.home_summary($1, 'year')`, [biz])), /invalid_input/);
 });
+
+test("Home figures follow the phone's time zone when it sends one", async () => {
+  const user = await createUser(db);
+  const biz = uuid();
+  const now = '2026-10-01T10:00:00Z';
+  const [lagos, tokyo, unknown] = await as(db, user, async (tx) => {
+    await create(tx, biz); // saved as Africa/Lagos
+    return [
+      await one(tx, `select public.home_summary($1, 'today', $2)`, [biz, now]),
+      await one(tx, `select public.home_summary($1, 'today', $2, 'Asia/Tokyo')`, [biz, now]),
+      await one(tx, `select public.home_summary($1, 'today', $2, 'Not/AZone')`, [biz, now]),
+    ];
+  });
+  assert.equal(lagos.timezone, 'Africa/Lagos');
+  assert.equal(tokyo.timezone, 'Asia/Tokyo');
+  assert.equal(tokyo.from, '2026-09-30T15:00:00+00:00'); // midnight 1 Oct in Tokyo
+  assert.equal(unknown.timezone, 'Africa/Lagos'); // unknown zone falls back, never errors
+});

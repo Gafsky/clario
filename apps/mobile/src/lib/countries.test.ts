@@ -17,10 +17,10 @@ test("the phone's own country comes first", () => {
   assert.equal(countryByCode('ng')?.currency, 'NGN');
 });
 
-test("the business's country decides its time zone, not the phone", () => {
-  assert.equal(timezoneFor(countryByCode('NG')!, 'Europe/London'), 'Africa/Lagos');
-  assert.equal(timezoneFor(countryByCode('GB')!, 'Africa/Lagos'), 'Europe/London');
+test("the phone's time zone wins; the country is only a fallback", () => {
+  assert.equal(timezoneFor(countryByCode('NG')!, 'Europe/London'), 'Europe/London');
+  assert.equal(timezoneFor(countryByCode('NG')!, null), 'Africa/Lagos');
+  assert.equal(timezoneFor(countryByCode('NG')!, ''), 'Africa/Lagos');
   assert.equal(timezoneFor(countryByCode('US')!, 'America/Chicago'), 'America/Chicago');
-  assert.equal(timezoneFor(countryByCode('CA')!, null), 'UTC');
-  for (const c of countries) if (c.code !== 'US' && c.code !== 'CA') assert.ok(c.timezone, c.code);
+  assert.equal(timezoneFor(countryByCode('CA')!, undefined), 'UTC');
 });
