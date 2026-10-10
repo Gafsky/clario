@@ -28,4 +28,14 @@ export { WifiSlashIcon as WifiSlash } from 'phosphor-react-native/src/icons/Wifi
 export { XIcon as X } from 'phosphor-react-native/src/icons/X';
 export { XCircleIcon as XCircle } from 'phosphor-react-native/src/icons/XCircle';
 export { HandCoinsIcon as HandCoins } from 'phosphor-react-native/src/icons/HandCoins';
+export { StorefrontIcon as Storefront } from 'phosphor-react-native/src/icons/Storefront';
+export { TruckIcon as Truck } from 'phosphor-react-native/src/icons/Truck';
+export { FactoryIcon as Factory } from 'phosphor-react-native/src/icons/Factory';
+export { GlobeIcon as Globe } from 'phosphor-react-native/src/icons/Globe';
+export { WrenchIcon as Wrench } from 'phosphor-react-native/src/icons/Wrench';
+export { ForkKnifeIcon as ForkKnife } from 'phosphor-react-native/src/icons/ForkKnife';
+export { DotsThreeIcon as DotsThree } from 'phosphor-react-native/src/icons/DotsThree';
+export { CheckIcon as Check } from 'phosphor-react-native/src/icons/Check';
+export { ArrowRightIcon as ArrowRight } from 'phosphor-react-native/src/icons/ArrowRight';
+export { ArrowClockwiseIcon as ArrowClockwise } from 'phosphor-react-native/src/icons/ArrowClockwise';
 export type { IconProps } from 'phosphor-react-native';

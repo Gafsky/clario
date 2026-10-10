@@ -53,6 +53,13 @@ The app never writes tables directly. Hiding a button is never the only protecti
 - Before production: remove `exp://**` from Supabase's allowed redirect URLs (Expo Go only), add the
   release app's Apple bundle ID, and publish the Google consent screen.
 
+## Business setup (Stage 4)
+
+- After sign-in the app loads the person's business membership. None → three-step setup (name, type, country/currency); a failed request → retry screen, never setup (so an owner is never asked to create their business again).
+- `create_business` takes an app-generated id, so a retry after a dropped connection cannot create two businesses.
+- `home_summary` computes today / this week (Monday start) / this month in the business's time zone and compares with the same stretch of the previous period.
+- One business per person in the app for now; the database already supports several.
+
 ## Offline
 
 Not implemented yet, by design. The ledger is already shaped for it (client-generated IDs, idempotent
@@ -69,4 +76,5 @@ functions, append-only entries). A proper offline queue will be designed in its 
 | Account deletion | Needed for store approval and privacy; designed in Stage 12. |
 | Business time zones | Period figures take explicit start/end times; "today" must be computed in the business's time zone. |
 | Disk space | ~28 GB free on the dev machine; Android Studio + emulator need ~15 GB. |
+| Deep links on cold start | Opening the app straight to an inner screen (e.g. from a future notification) lands on Home, because the root waits for the business to load before mounting navigation. Fix before notifications (Stage 14). |
 | Tests run on PGlite | Real Postgres 17 in WebAssembly with a stand-in for Supabase auth. Re-run against a real Supabase project once one exists. |

@@ -1,8 +1,12 @@
 import { forwardRef, useState, type ReactNode } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, StyleSheet, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, type as typeScale } from '@/theme/tokens';
 import { Text } from './Text';
+
+// The box border already shows focus; browsers (web previews only) would draw a
+// second outline inside it. Phones never use this.
+const noWebOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
 export type FieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
@@ -42,7 +46,7 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field(
             onBlur?.(e);
           }}
           maxFontSizeMultiplier={1.6}
-          style={[large ? typeScale.figureLarge : typeScale.body, styles.input, { color: colors.ink }]}
+          style={[large ? typeScale.figureLarge : typeScale.body, styles.input, noWebOutline, { color: colors.ink }]}
           {...input}
         />
       </View>

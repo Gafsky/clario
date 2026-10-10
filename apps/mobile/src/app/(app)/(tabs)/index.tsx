@@ -1,19 +1,18 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { displayNameOf, useAuth } from '@/auth/AuthProvider';
+import { useCurrentBusiness } from '@/business/BusinessProvider';
 import { ProfitCard } from '@/features/home/ProfitCard';
 import { QuickActions } from '@/features/home/QuickActions';
+import { useHomeData, type Period } from '@/features/home/useHomeData';
 import { formatTime } from '@/lib/dates';
+import { entryKindLabel, entrySignedAmount, entryTitle, type EntryKind } from '@/lib/entries';
 import { initialsOf } from '@/lib/names';
-import { SampleChip } from '@/preview/SampleChip';
-import { sample, type Period } from '@/preview/sample';
-import { space } from '@/theme/tokens';
-import { Card, IconButton, Insight, Money, Row, Screen, Segmented, Text, Tile } from '@/ui';
-import { HandCoins, Package, Receipt, Tag, User, Warning } from '@/ui/icons';
-
-const kindIcon = { sale: Tag, expense: Receipt, debt_payment: HandCoins } as const;
-const kindLabel = { sale: 'Sale', expense: 'Expense', debt_payment: 'Debt repaid' } as const;
+import { useTheme } from '@/theme/ThemeProvider';
+import { radius, space } from '@/theme/tokens';
+import { Card, IconButton, Money, Row, Screen, Segmented, StateView, Text, Tile } from '@/ui';
+import { ArrowUpRight, HandCoins, Package, Receipt, Tag, User, WifiSlash, type IconProps } from '@/ui/icons';
 
 const periods = [
   { value: 'today', label: 'Today' },
@@ -21,28 +20,73 @@ const periods = [
   { value: 'month', label: 'Month' },
 ] as const;
 
+const periodText: Record<Period, { label: string; comparison: string }> = {
+  today: { label: 'Profit today', comparison: 'this time yesterday' },
+  week: { label: 'Profit this week', comparison: 'this point last week' },
+  month: { label: 'Profit this month', comparison: 'this point last month' },
+};
+
+const kindIcon: Record<EntryKind, React.ComponentType<IconProps>> = {
+  sale: Tag,
+  stock_purchase: Package,
+  stock_adjustment: Package,
+  expense: Receipt,
+  owner_withdrawal: ArrowUpRight,
+  financing_in: HandCoins,
+  debt_payment: HandCoins,
+};
+
 export default function Home() {
+  const { colors } = useTheme();
   const { session } = useAuth();
+  const business = useCurrentBusiness();
   const [period, setPeriod] = useState<Period>('today');
-  const { currency } = sample;
-  const figures = sample.periods[period];
+  const { status, data, refreshing, reload, refresh } = useHomeData(business.id, period);
+  const currency = business.currencyCode;
 
   return (
-    <Screen>
+    <Screen refreshing={refreshing} onRefresh={refresh}>
       <View style={styles.top}>
-        <View style={styles.business}>
-          <Text variant="heading" numberOfLines={1}>
-            {sample.businessName}
-          </Text>
-          <SampleChip />
-        </View>
+        <Text variant="heading" numberOfLines={1} style={styles.flex} accessibilityRole="header">
+          {business.name}
+        </Text>
         <IconButton initials={initialsOf(displayNameOf(session))} label="Your account" onPress={() => router.push('/account')} />
       </View>
 
       <View style={styles.stack}>
         <Segmented options={periods} value={period} onChange={setPeriod} accessibilityLabel="Period" />
 
-        <ProfitCard {...figures} currency={currency} />
+        {status === 'loading' && !data && (
+          <View style={[styles.heroLoading, { backgroundColor: colors.hero }]} accessibilityLabel="Loading your figures">
+            <ActivityIndicator color={colors.onHero} />
+          </View>
+        )}
+
+        {status === 'error' && !data && (
+          <Card>
+            <StateView
+              icon={WifiSlash}
+              tone="error"
+              title="Couldn’t load your figures"
+              body="Check your internet connection. Pull down or tap below to try again."
+              action={{ label: 'Try again', onPress: reload }}
+            />
+          </Card>
+        )}
+
+        {data && (
+          <ProfitCard
+            label={periodText[period].label}
+            comparison={periodText[period].comparison}
+            profit={data.current.net_profit_minor}
+            previousProfit={data.previous.net_profit_minor}
+            sales={data.current.revenue_minor}
+            costOfGoods={data.current.cost_of_goods_sold_minor}
+            expenses={data.current.expenses_minor}
+            missingCost={data.current.sale_lines_missing_cost}
+            currency={currency}
+          />
+        )}
 
         <QuickActions
           actions={[
@@ -53,42 +97,65 @@ export default function Home() {
           ]}
         />
 
-        <Card title="Needs attention" count={2}>
-          <Row
-            leading={<Tile icon={Warning} tone="warn" />}
-            title={`${sample.attention.lowStock.name} is running low`}
-            detail={`${sample.attention.lowStock.left} left · you sell about ${sample.attention.lowStock.perDay} a day`}
-          />
-          <Row
-            divider
-            leading={<Tile icon={User} />}
-            title={`${sample.attention.debt.name} owes you`}
-            detail={sample.attention.debt.due}
-            trailing={<Money minor={sample.attention.debt.amount} currency={currency} />}
-          />
-        </Card>
-
-        <Insight>{sample.insight}</Insight>
-
-        <Card title="Recent" action={{ label: 'See all', onPress: () => router.navigate('/activity') }}>
-          {sample.recent.map((entry, i) => (
+        {data && data.recent.length === 0 && (
+          <Card title="Get started">
+            <Text variant="body" tone="muted" style={styles.cardIntro}>
+              Two steps and Clario starts working out your profit for you.
+            </Text>
             <Row
-              key={entry.id}
-              divider={i > 0}
-              leading={<Tile icon={kindIcon[entry.kind]} />}
-              title={entry.title}
-              detail={`${kindLabel[entry.kind]} · ${formatTime(entry.time)}`}
-              trailing={<Money minor={entry.amount} currency={currency} sign="always" tone={entry.amount > 0 ? 'gain' : 'ink'} />}
+              leading={<StepNumber n={1} />}
+              title="Add what you sell"
+              detail="Name, what you paid for it and your selling price"
+              onPress={() => router.navigate('/stock')}
             />
-          ))}
-        </Card>
+            <Row
+              divider
+              leading={<StepNumber n={2} />}
+              title="Record your first sale"
+              detail="Tap the green + whenever you sell something"
+              onPress={() => router.push('/record')}
+            />
+          </Card>
+        )}
+
+        {data && data.recent.length > 0 && (
+          <Card title="Recent" action={{ label: 'See all', onPress: () => router.navigate('/activity') }}>
+            {data.recent.map((entry, i) => {
+              const amount = entrySignedAmount(entry);
+              return (
+                <Row
+                  key={entry.id}
+                  divider={i > 0}
+                  leading={<Tile icon={kindIcon[entry.kind]} />}
+                  title={entryTitle(entry)}
+                  detail={`${entryKindLabel(entry.kind)} · ${formatTime(new Date(entry.occurred_at))}`}
+                  trailing={<Money minor={amount} currency={currency} sign={amount === 0 ? 'auto' : 'always'} tone={amount > 0 ? 'gain' : 'ink'} />}
+                />
+              );
+            })}
+          </Card>
+        )}
       </View>
     </Screen>
   );
 }
 
+function StepNumber({ n }: { n: number }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.step, { backgroundColor: colors.brandSoft }]}>
+      <Text variant="bodyStrong" tone="brand">
+        {n}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3], marginBottom: space[4] },
-  business: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  flex: { flex: 1 },
   stack: { gap: space[4] },
+  heroLoading: { height: 196, borderRadius: radius.card, alignItems: 'center', justifyContent: 'center' },
+  cardIntro: { marginBottom: space[1] },
+  step: { width: 38, height: 38, borderRadius: radius.tile, alignItems: 'center', justifyContent: 'center' },
 });

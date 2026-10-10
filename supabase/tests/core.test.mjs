@@ -15,7 +15,7 @@ before(async () => {
 async function newBusiness(currency = 'NGN') {
   const owner = await createUser(db);
   const businessId = await as(db, owner, (tx) =>
-    one(tx, `select public.create_business('Ade Stores', 'retail', 'NG', $1, 'Africa/Lagos')`, [currency]));
+    one(tx, `select public.create_business($2, 'Ade Stores', 'retail', 'NG', $1, 'Africa/Lagos')`, [currency, uuid()]));
   return { owner, businessId };
 }
 
@@ -57,9 +57,9 @@ test('creating a business makes the creator its owner', async () => {
 test('a business cannot be created with an unknown currency or timezone', async () => {
   const user = await createUser(db);
   await assert.rejects(as(db, user, (tx) =>
-    tx.query(`select public.create_business('X', 'retail', 'NG', 'XYZ', 'UTC')`)));
+    tx.query(`select public.create_business(gen_random_uuid(), 'X', 'retail', 'NG', 'XYZ', 'UTC')`)));
   await assert.rejects(as(db, user, (tx) =>
-    tx.query(`select public.create_business('X', 'retail', 'NG', 'NGN', 'Mars/Base')`)), /timezone/);
+    tx.query(`select public.create_business(gen_random_uuid(), 'X', 'retail', 'NG', 'NGN', 'Mars/Base')`)), /timezone/);
 });
 
 // ------------------------------------------------------------ profit math
@@ -348,7 +348,7 @@ test('signed-out visitors can read nothing and call nothing', async () => {
   await assert.rejects(as(db, null, (tx) =>
     tx.query(`select public.period_summary($1, now() - interval '1 day', now())`, [businessId])), /permission denied/);
   await assert.rejects(as(db, null, (tx) =>
-    tx.query(`select public.create_business('X', 'retail', 'NG', 'NGN')`)), /permission denied/);
+    tx.query(`select public.create_business(gen_random_uuid(), 'X', 'retail', 'NG', 'NGN')`)), /permission denied/);
 });
 
 test('internal helpers cannot be called directly to skip permission checks', async () => {

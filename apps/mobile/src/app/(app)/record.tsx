@@ -1,13 +1,15 @@
-import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useCurrentBusiness } from '@/business/BusinessProvider';
+import { supabase } from '@/lib/supabase';
 import { applyAmountKey, currencies, formatMoney, formatMoneyInputAsTyped, parseMoneyInput, type CurrencyCode } from '@/lib/money';
 import { SampleChip } from '@/preview/SampleChip';
 import { sample } from '@/preview/sample';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Button, IconButton, Keypad, Notice, Row, Screen, StateView, Stepper, Text, Tile } from '@/ui';
-import { HandCoins, Package, Receipt, Tag, X } from '@/ui/icons';
+import { HandCoins, Package, Receipt, Tag, WifiSlash, X } from '@/ui/icons';
 
 const comingLater = {
   expense: { title: 'Record an expense', icon: Receipt, body: 'Transport, rent, airtime and other running costs, kept separate from what you pay for stock. This comes in Stage 7.' },
@@ -18,7 +20,7 @@ const comingLater = {
 const toRaw = (minor: number, code: CurrencyCode) => formatMoney(minor, code, { symbol: false }).replace(/,/g, '');
 
 export default function Record() {
-  const { kind } = useLocalSearchParams<{ kind?: keyof typeof comingLater }>();
+  const { kind, preview } = useLocalSearchParams<{ kind?: keyof typeof comingLater; preview?: string }>();
   const later = kind ? comingLater[kind] : undefined;
 
   const header = (title: string, showSample = false) => (
@@ -40,7 +42,50 @@ export default function Record() {
       </Screen>
     );
   }
-  return <RecordSale header={header('New sale', true)} />;
+  // The keypad flow with a sample product, opened from the design gallery.
+  if (preview === '1') return <RecordSale header={header('New sale', true)} />;
+  return <RealSale header={header('New sale')} />;
+}
+
+// Real sales are saved from Stage 6. Until then this explains what to do next,
+// based on whether the business has any products yet.
+function RealSale({ header }: { header: React.ReactNode }) {
+  const business = useCurrentBusiness();
+  const [products, setProducts] = useState<number | null | 'error'>(null);
+
+  const load = async () => {
+    setProducts(null);
+    const { count, error } = await supabase
+      .from('products')
+      .select('id', { count: 'exact', head: true })
+      .eq('business_id', business.id)
+      .is('archived_at', null);
+    setProducts(error ? 'error' : (count ?? 0));
+  };
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [business.id]);
+
+  return (
+    <Screen header={header}>
+      {products === null && <ActivityIndicator style={styles.loading} />}
+      {products === 'error' && (
+        <StateView icon={WifiSlash} tone="error" title="Couldn’t check your products" body="Check your internet connection and try again." action={{ label: 'Try again', onPress: load }} />
+      )}
+      {products === 0 && (
+        <StateView
+          icon={Package}
+          title="Add a product first"
+          body="A sale needs something to sell. Add your products with what you paid and your selling price, and Clario works out the profit on every sale. Adding products comes in Stage 5."
+          action={{ label: 'Go to Stock', onPress: () => { router.back(); router.navigate('/stock'); } }}
+        />
+      )}
+      {typeof products === 'number' && products > 0 && (
+        <StateView icon={Tag} title="Recording sales is coming" body="Saving sales arrives in Stage 6. Your products are ready for it." action={{ label: 'Back to Home', onPress: () => router.back() }} />
+      )}
+    </Screen>
+  );
 }
 
 function RecordSale({ header }: { header: React.ReactNode }) {
@@ -148,5 +193,6 @@ const styles = StyleSheet.create({
   amount: { alignItems: 'center', gap: space[2], marginVertical: space[6] },
   pill: { borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: space[1] },
   pillSpace: { height: 26 },
+  loading: { marginTop: space[10] },
   footer: { gap: space[2] },
 });

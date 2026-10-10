@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -10,7 +11,10 @@ import {
   useFonts,
 } from '@expo-google-fonts/familjen-grotesk';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
+import { BusinessLoadError } from '@/business/BusinessLoadError';
+import { BusinessProvider, useBusiness } from '@/business/BusinessProvider';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
+import { Text } from '@/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -28,7 +32,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <Navigator />
+        <BusinessProvider>
+          <Navigator />
+        </BusinessProvider>
       </AuthProvider>
     </ThemeProvider>
   );
@@ -37,14 +43,26 @@ export default function RootLayout() {
 function Navigator() {
   const { colors, scheme } = useTheme();
   const { session, isLoading } = useAuth();
+  const { status, business } = useBusiness();
+  const signedIn = !!session;
+  const waiting = isLoading || (signedIn && status === 'loading');
 
   useEffect(() => {
-    if (!isLoading) SplashScreen.hideAsync().catch(() => {});
-  }, [isLoading]);
+    if (!waiting) SplashScreen.hideAsync().catch(() => {});
+  }, [waiting]);
 
-  if (isLoading) return null; // splash screen stays up meanwhile
+  // The splash screen covers this on launch; after sign-in it shows briefly.
+  if (waiting) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, backgroundColor: colors.canvas }}>
+        <ActivityIndicator color={colors.brand} />
+        <SlowHint />
+      </View>
+    );
+  }
+  if (signedIn && status === 'error') return <BusinessLoadError />;
 
-  const signedIn = !!session;
+  const hasBusiness = signedIn && !!business;
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
@@ -52,11 +70,29 @@ function Navigator() {
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn}>
+        <Stack.Protected guard={signedIn && !hasBusiness}>
+          <Stack.Screen name="onboarding" />
+        </Stack.Protected>
+        <Stack.Protected guard={hasBusiness}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
         <Stack.Screen name="auth-callback" />
       </Stack>
     </>
+  );
+}
+
+// After a few seconds of loading, say what is happening instead of spinning silently.
+function SlowHint() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(t);
+  }, []);
+  if (!slow) return null;
+  return (
+    <Text variant="body" tone="muted" align="center" accessibilityLiveRegion="polite">
+      Still connecting… check your internet connection.
+    </Text>
   );
 }

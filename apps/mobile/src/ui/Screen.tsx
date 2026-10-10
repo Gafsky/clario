@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
 import { layout, space } from '@/theme/tokens';
@@ -9,9 +9,11 @@ type Props = {
   header?: ReactNode; // stays put above the scrolling content
   footer?: ReactNode; // docked at the bottom, inside thumb reach, above the keyboard
   scroll?: boolean;
+  refreshing?: boolean; // pull down to refresh, when onRefresh is given
+  onRefresh?: () => void;
 };
 
-export function Screen({ children, header, footer, scroll = true }: Props) {
+export function Screen({ children, header, footer, scroll = true, refreshing = false, onRefresh }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const content = <View style={[styles.column, !scroll && styles.fill]}>{children}</View>;
@@ -27,6 +29,9 @@ export function Screen({ children, header, footer, scroll = true }: Props) {
           contentContainerStyle={[styles.scroll, { paddingBottom: footer ? space[6] : insets.bottom + space[8] }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
+          refreshControl={
+            onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} colors={[colors.brand]} /> : undefined
+          }
         >
           {content}
         </ScrollView>
