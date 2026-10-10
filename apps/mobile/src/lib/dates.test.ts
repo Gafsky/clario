@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatLongDate, formatTime } from './dates.ts';
+import { formatLongDate, formatTime, formatWhen } from './dates.ts';
 
 test('long dates read naturally', () => {
   assert.equal(formatLongDate(new Date(2026, 9, 9)), 'Friday, 9 October');
@@ -13,4 +13,13 @@ test('times use a 12-hour clock', () => {
   assert.equal(formatTime(new Date(2026, 0, 1, 9, 42)), '9:42 am');
   assert.equal(formatTime(new Date(2026, 0, 1, 12, 0)), '12:00 pm');
   assert.equal(formatTime(new Date(2026, 0, 1, 18, 30)), '6:30 pm');
+});
+
+test('history dates say today, yesterday or the date', () => {
+  const now = new Date(2026, 9, 10, 15, 0);
+  assert.equal(formatWhen(new Date(2026, 9, 10, 9, 42), now), 'Today, 9:42 am');
+  assert.equal(formatWhen(new Date(2026, 9, 9, 17, 30), now), 'Yesterday, 5:30 pm');
+  assert.equal(formatWhen(new Date(2026, 9, 8, 17, 30), now), '8 Oct, 5:30 pm');
+  assert.equal(formatWhen(new Date(2025, 11, 31, 8, 0), now), '31 Dec 2025, 8:00 am');
+  assert.equal(formatWhen(new Date(2026, 8, 30, 23, 0), new Date(2026, 9, 1, 1, 0)), 'Yesterday, 11:00 pm');
 });

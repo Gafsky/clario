@@ -60,6 +60,15 @@ The app never writes tables directly. Hiding a button is never the only protecti
 - `home_summary` computes today / this week (Monday start) / this month in the business's time zone and compares with the same stretch of the previous period.
 - One business per person in the app for now; the database already supports several.
 
+## Products and stock (Stage 5)
+
+- Stock levels change only through ledger entries: opening stock, stock purchases, sales and count corrections. Nothing edits the number directly, so every change has a who/when/why.
+- Buying cost per item is a weighted average of purchases; correcting it never changes past sales.
+- Archived products are hidden and can't be sold; their history stays.
+- `low_stock_products` (security-invoker view) feeds Home's “Needs attention”.
+- The app loads the person's role permissions to hide what they can't use; the database enforces the same rules independently.
+- Unexpected errors show a plain message; only messages written for people (`UserFacingError`) are shown as-is.
+
 ## Offline
 
 Not implemented yet, by design. The ledger is already shaped for it (client-generated IDs, idempotent

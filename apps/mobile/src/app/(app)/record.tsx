@@ -13,7 +13,6 @@ import { HandCoins, Package, Receipt, Tag, WifiSlash, X } from '@/ui/icons';
 
 const comingLater = {
   expense: { title: 'Record an expense', icon: Receipt, body: 'Transport, rent, airtime and other running costs, kept separate from what you pay for stock. This comes in Stage 7.' },
-  stock: { title: 'Record stock in', icon: Package, body: 'What you bought, how many and what you paid, so Clario knows your real cost per item. This comes in Stage 5.' },
   debt: { title: 'Record a debt', icon: HandCoins, body: 'Who owes you, how much and when it’s due, with a reminder. No customer profile needed. This comes in Stage 8.' },
 } as const;
 

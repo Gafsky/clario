@@ -2,17 +2,18 @@ import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { displayNameOf, useAuth } from '@/auth/AuthProvider';
-import { useCurrentBusiness } from '@/business/BusinessProvider';
+import { can, useCurrentBusiness } from '@/business/BusinessProvider';
 import { ProfitCard } from '@/features/home/ProfitCard';
 import { QuickActions } from '@/features/home/QuickActions';
 import { useHomeData, type Period } from '@/features/home/useHomeData';
 import { formatTime } from '@/lib/dates';
+import { formatQuantity } from '@/lib/stock';
 import { entryKindLabel, entrySignedAmount, entryTitle, type EntryKind } from '@/lib/entries';
 import { initialsOf } from '@/lib/names';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
-import { Card, IconButton, Money, Row, Screen, Segmented, StateView, Text, Tile } from '@/ui';
-import { ArrowUpRight, HandCoins, Package, Receipt, Tag, User, WifiSlash, type IconProps } from '@/ui/icons';
+import { Card, Icon, IconButton, Money, Row, Screen, Segmented, StateView, Text, Tile } from '@/ui';
+import { ArrowUpRight, Check, HandCoins, Package, Receipt, Tag, User, Warning, WifiSlash, type IconProps } from '@/ui/icons';
 
 const periods = [
   { value: 'today', label: 'Today' },
@@ -41,7 +42,7 @@ export default function Home() {
   const { session } = useAuth();
   const business = useCurrentBusiness();
   const [period, setPeriod] = useState<Period>('today');
-  const { status, data, refreshing, reload, refresh } = useHomeData(business.id, period);
+  const { status, data, refreshing, reload, refresh } = useHomeData(business.id, period, can(business, 'products.view'));
   const currency = business.currencyCode;
 
   return (
@@ -92,10 +93,25 @@ export default function Home() {
           actions={[
             { key: 'sale', label: 'Sale', icon: Tag, onPress: () => router.push('/record') },
             { key: 'expense', label: 'Expense', icon: Receipt, onPress: () => router.push({ pathname: '/record', params: { kind: 'expense' } }) },
-            { key: 'stock', label: 'Stock in', icon: Package, onPress: () => router.push({ pathname: '/record', params: { kind: 'stock' } }) },
+            { key: 'stock', label: 'Stock in', icon: Package, onPress: () => router.push('/stock-in') },
             { key: 'debt', label: 'Debt', icon: User, onPress: () => router.push({ pathname: '/record', params: { kind: 'debt' } }) },
           ]}
         />
+
+        {data && data.lowStock.length > 0 && (
+          <Card title="Needs attention" count={data.lowStock.length}>
+            {data.lowStock.map((p, i) => (
+              <Row
+                key={p.id}
+                divider={i > 0}
+                leading={<Tile icon={Warning} tone={p.stock <= 0 ? 'loss' : 'warn'} />}
+                title={p.stock <= 0 ? `${p.name} is out of stock` : `${p.name} is running low`}
+                detail={p.stock <= 0 ? 'Restock to keep selling it' : `${formatQuantity(p.stock)} left · you asked to be warned at ${formatQuantity(p.lowStockThreshold)}`}
+                onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })}
+              />
+            ))}
+          </Card>
+        )}
 
         {data && data.recent.length === 0 && (
           <Card title="Get started">
@@ -103,9 +119,9 @@ export default function Home() {
               Two steps and Clario starts working out your profit for you.
             </Text>
             <Row
-              leading={<StepNumber n={1} />}
+              leading={<StepNumber n={1} done={data.productCount > 0} />}
               title="Add what you sell"
-              detail="Name, what you paid for it and your selling price"
+              detail={data.productCount > 0 ? `Done: ${data.productCount} ${data.productCount === 1 ? 'product' : 'products'} added` : 'Name, what you paid for it and your selling price'}
               onPress={() => router.navigate('/stock')}
             />
             <Row
@@ -140,13 +156,11 @@ export default function Home() {
   );
 }
 
-function StepNumber({ n }: { n: number }) {
+function StepNumber({ n, done = false }: { n: number; done?: boolean }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.step, { backgroundColor: colors.brandSoft }]}>
-      <Text variant="bodyStrong" tone="brand">
-        {n}
-      </Text>
+    <View style={[styles.step, { backgroundColor: done ? colors.brand : colors.brandSoft }]} accessibilityLabel={done ? `Step ${n}, done` : `Step ${n}`}>
+      {done ? <Icon as={Check} color="onBrand" weight="bold" /> : <Text variant="bodyStrong" tone="brand">{n}</Text>}
     </View>
   );
 }

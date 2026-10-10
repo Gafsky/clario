@@ -38,4 +38,10 @@ export { DotsThreeIcon as DotsThree } from 'phosphor-react-native/src/icons/Dots
 export { CheckIcon as Check } from 'phosphor-react-native/src/icons/Check';
 export { ArrowRightIcon as ArrowRight } from 'phosphor-react-native/src/icons/ArrowRight';
 export { ArrowClockwiseIcon as ArrowClockwise } from 'phosphor-react-native/src/icons/ArrowClockwise';
+export { MagnifyingGlassIcon as MagnifyingGlass } from 'phosphor-react-native/src/icons/MagnifyingGlass';
+export { PencilSimpleIcon as PencilSimple } from 'phosphor-react-native/src/icons/PencilSimple';
+export { ArchiveIcon as Archive } from 'phosphor-react-native/src/icons/Archive';
+export { ArrowCounterClockwiseIcon as ArrowCounterClockwise } from 'phosphor-react-native/src/icons/ArrowCounterClockwise';
+export { ScalesIcon as Scales } from 'phosphor-react-native/src/icons/Scales';
+export { ClockCounterClockwiseIcon as ClockCounterClockwise } from 'phosphor-react-native/src/icons/ClockCounterClockwise';
 export type { IconProps } from 'phosphor-react-native';

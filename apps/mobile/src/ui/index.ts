@@ -13,6 +13,8 @@ export { Notice } from './Notice';
 export { Row } from './Row';
 export { Rule } from './Rule';
 export { Screen } from './Screen';
+export { ScreenHeader } from './ScreenHeader';
+export { SearchField } from './SearchField';
 export { SectionHeader } from './SectionHeader';
 export { Segmented } from './Segmented';
 export { LoadingRows, StateView } from './StateView';

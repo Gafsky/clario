@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
+import { listLowStock, type LowStock } from '@/features/products/api';
 import type { EntryRow } from '@/lib/entries';
 import { supabase } from '@/lib/supabase';
 
@@ -21,11 +22,13 @@ export type HomeData = {
   current: PeriodFigures;
   previous: PeriodFigures;
   recent: EntryRow[];
+  lowStock: LowStock[];
+  productCount: number;
 };
 
 type State = { status: 'loading' | 'ready' | 'error'; data: HomeData | null; refreshing: boolean };
 
-export function useHomeData(businessId: string, period: Period) {
+export function useHomeData(businessId: string, period: Period, canSeeProducts: boolean) {
   const [state, setState] = useState<State>({ status: 'loading', data: null, refreshing: false });
   const latest = useRef(0);
 
@@ -38,7 +41,8 @@ export function useHomeData(businessId: string, period: Period) {
         refreshing: mode === 'refresh',
       }));
 
-      const [summary, recent] = await Promise.all([
+      const lowStockRequest = canSeeProducts ? listLowStock(businessId).then((rows) => ({ rows, error: null }), (error) => ({ rows: [] as LowStock[], error })) : Promise.resolve({ rows: [] as LowStock[], error: null });
+      const [summary, recent, low, products] = await Promise.all([
         supabase.rpc('home_summary', { p_business_id: businessId, p_period: period }),
         supabase
           .from('entries')
@@ -47,22 +51,26 @@ export function useHomeData(businessId: string, period: Period) {
           .order('occurred_at', { ascending: false })
           .limit(5)
           .returns<EntryRow[]>(),
+        lowStockRequest,
+        canSeeProducts
+          ? supabase.from('products').select('id', { count: 'exact', head: true }).eq('business_id', businessId).is('archived_at', null)
+          : Promise.resolve({ count: 0, error: null }),
       ]);
       if (request !== latest.current) return; // a newer request (e.g. period switch) won
 
-      if (summary.error || recent.error) {
-        console.warn('[home] load failed', summary.error ?? recent.error);
+      if (summary.error || recent.error || low.error || products.error) {
+        console.warn('[home] load failed', summary.error ?? recent.error ?? low.error ?? products.error);
         // Keep showing what we had; only show the error screen if there's nothing.
         setState((s) => ({ status: s.data ? 'ready' : 'error', data: s.data, refreshing: false }));
         return;
       }
       setState({
         status: 'ready',
-        data: { current: summary.data.current, previous: summary.data.previous, recent: recent.data ?? [] },
+        data: { current: summary.data.current, previous: summary.data.previous, recent: recent.data ?? [], lowStock: low.rows, productCount: products.count ?? 0 },
         refreshing: false,
       });
     },
-    [businessId, period],
+    [businessId, period, canSeeProducts],
   );
 
   useEffect(() => {

@@ -13,6 +13,9 @@ export type Business = {
   currencyCode: CurrencyCode;
   timezone: string;
   role: Role;
+  // What this person may do here (from public.role_permissions). The database
+  // enforces the same rules; the app uses this only to hide what they can't use.
+  permissions: ReadonlySet<string>;
 };
 
 type State =
@@ -66,6 +69,16 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     }
     const row = data?.[0];
     const b = row?.businesses;
+    let permissions: ReadonlySet<string> = new Set();
+    if (b) {
+      const perms = await supabase.from('role_permissions').select('permission').eq('role', row.role);
+      if (perms.error) {
+        console.warn('[business] permissions failed', perms.error);
+        setState({ status: 'error', business: null });
+        return;
+      }
+      permissions = new Set(perms.data.map((p: { permission: string }) => p.permission));
+    }
     setState({
       status: 'ready',
       business: b
@@ -77,6 +90,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
             currencyCode: b.currency_code as CurrencyCode,
             timezone: b.timezone,
             role: row.role,
+            permissions,
           }
         : null,
     });
@@ -100,4 +114,8 @@ export function useCurrentBusiness(): Business {
   const { business } = useBusiness();
   if (!business) throw new Error('useCurrentBusiness used before a business exists');
   return business;
+}
+
+export function can(business: Business, permission: string): boolean {
+  return business.permissions.has(permission);
 }
