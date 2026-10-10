@@ -5,7 +5,7 @@ import * as Localization from 'expo-localization';
 import { displayNameOf, useAuth } from '@/auth/AuthProvider';
 import { signOut } from '@/auth/signIn';
 import { useBusiness } from '@/business/BusinessProvider';
-import { countriesFor, type Country } from '@/lib/countries';
+import { countriesFor, timezoneFor, type Country } from '@/lib/countries';
 import { currencies, type CurrencyCode } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -32,7 +32,7 @@ export default function Onboarding() {
   const firstName = displayNameOf(session).split(/[\s@]/)[0];
 
   const locale = Localization.getLocales()[0];
-  const timezone = Localization.getCalendars()[0]?.timeZone ?? 'UTC';
+  const phoneTimezone = Localization.getCalendars()[0]?.timeZone;
   const countryList = useMemo(() => countriesFor(locale?.regionCode), [locale?.regionCode]);
 
   const [step, setStep] = useState(0);
@@ -58,7 +58,7 @@ export default function Onboarding() {
       p_business_type: type,
       p_country_code: country.code,
       p_currency_code: currency,
-      p_timezone: timezone,
+      p_timezone: timezoneFor(country, phoneTimezone),
     };
     let { error: rpcError } = await supabase.rpc('create_business', args);
     if (rpcError && /timezone/i.test(rpcError.message)) {
