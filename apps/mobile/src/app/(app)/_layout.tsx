@@ -13,6 +13,7 @@ export default function AppLayout() {
       <Stack.Screen name="product/[id]/edit" options={{ presentation: 'modal' }} />
       <Stack.Screen name="product/[id]/stock-in" options={{ presentation: 'modal' }} />
       <Stack.Screen name="product/[id]/adjust" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="entry/[id]" />
       <Stack.Screen name="account" />
       <Stack.Screen name="design" />
     </Stack>

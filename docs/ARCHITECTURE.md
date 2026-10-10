@@ -69,6 +69,13 @@ The app never writes tables directly. Hiding a button is never the only protecti
 - The app loads the person's role permissions to hide what they can't use; the database enforces the same rules independently.
 - Unexpected errors show a plain message; only messages written for people (`UserFacingError`) are shown as-is.
 
+## Sales (Stage 6)
+
+- A sale is picked item by item, then the amount the customer actually paid is typed on the keypad. A discount (or premium) is spread across the items in proportion to their usual prices, so each product's profit stays fair; the parts always add up exactly.
+- The app generates the sale id once per sale screen, so a retry after a dropped connection can't record it twice.
+- Selling more than Clario thinks is in stock is allowed with a warning; stock goes below zero until stock-in or a count correction.
+- Corrections: `reverse_entry` with a required reason. Both entries stay; the original is shown as cancelled. Staff can see a correction of their own sale even when the owner made it.
+
 ## Offline
 
 Not implemented yet, by design. The ledger is already shaped for it (client-generated IDs, idempotent

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatLongDate, formatTime, formatWhen } from './dates.ts';
+import { dayLabel, formatLongDate, formatTime, formatWhen, groupByDay } from './dates.ts';
 
 test('long dates read naturally', () => {
   assert.equal(formatLongDate(new Date(2026, 9, 9)), 'Friday, 9 October');
@@ -22,4 +22,15 @@ test('history dates say today, yesterday or the date', () => {
   assert.equal(formatWhen(new Date(2026, 9, 8, 17, 30), now), '8 Oct, 5:30 pm');
   assert.equal(formatWhen(new Date(2025, 11, 31, 8, 0), now), '31 Dec 2025, 8:00 am');
   assert.equal(formatWhen(new Date(2026, 8, 30, 23, 0), new Date(2026, 9, 1, 1, 0)), 'Yesterday, 11:00 pm');
+});
+
+test('day headings and grouping', () => {
+  const now = new Date(2026, 9, 10, 15, 0);
+  assert.equal(dayLabel(new Date(2026, 9, 10, 1, 0), now), 'Today');
+  assert.equal(dayLabel(new Date(2026, 9, 9, 23, 0), now), 'Yesterday');
+  assert.equal(dayLabel(new Date(2026, 9, 7, 9, 0), now), 'Wed, 7 Oct');
+  assert.equal(dayLabel(new Date(2025, 9, 8, 9, 0), now), 'Wed, 8 Oct 2025');
+  const items = [new Date(2026, 9, 10, 9), new Date(2026, 9, 10, 8), new Date(2026, 9, 9, 20), new Date(2026, 9, 7, 9)];
+  const groups = groupByDay(items, (d) => d, now);
+  assert.deepEqual(groups.map((g) => [g.label, g.items.length]), [['Today', 2], ['Yesterday', 1], ['Wed, 7 Oct', 1]]);
 });

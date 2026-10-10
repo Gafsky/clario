@@ -30,3 +30,27 @@ export function formatWhen(date: Date, now: Date = new Date()): string {
   else day = `${date.getDate()} ${SHORT_MONTHS[date.getMonth()]}${date.getFullYear() !== now.getFullYear() ? ` ${date.getFullYear()}` : ''}`;
   return `${day}, ${formatTime(date)}`;
 }
+
+const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+// Heading for a day in a list: "Today", "Yesterday", "Wed, 8 Oct", "Wed, 8 Oct 2025".
+export function dayLabel(date: Date, now: Date = new Date()): string {
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (sameDay(date, now)) return 'Today';
+  if (sameDay(date, yesterday)) return 'Yesterday';
+  const year = date.getFullYear() !== now.getFullYear() ? ` ${date.getFullYear()}` : '';
+  return `${SHORT_DAYS[date.getDay()]}, ${date.getDate()} ${SHORT_MONTHS[date.getMonth()]}${year}`;
+}
+
+// Groups items (already newest first) under day headings.
+export function groupByDay<T>(items: T[], dateOf: (item: T) => Date, now: Date = new Date()): { label: string; items: T[] }[] {
+  const groups: { label: string; items: T[] }[] = [];
+  for (const item of items) {
+    const label = dayLabel(dateOf(item), now);
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.items.push(item);
+    else groups.push({ label, items: [item] });
+  }
+  return groups;
+}

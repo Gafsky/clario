@@ -413,3 +413,24 @@ test('a new account takes its display name from Google, safely', async () => {
   assert.equal(await insert({}), null);
   assert.equal((await insert({ full_name: 'x'.repeat(200) })).length, 80);
 });
+
+test("a staff member sees the owner's correction of their own sale, and nothing else of the owner's", async () => {
+  const { owner, businessId } = await newBusiness();
+  const staff = await addMember(businessId, 'staff');
+  const shirt = await as(db, owner, (tx) => newProduct(tx, businessId, { price: 700, cost: 500, qty: 10 }));
+  const staffSale = await as(db, staff, (tx) => sell(tx, businessId, shirt, 1, 700));
+  const ownerSale = await as(db, owner, (tx) => sell(tx, businessId, shirt, 1, 700));
+  await as(db, owner, async (tx) => {
+    await tx.query(`select public.reverse_entry($1, $2, 'Wrong price')`, [uuid(), staffSale]);
+    await tx.query(`select public.reverse_entry($1, $2, 'Duplicate')`, [uuid(), ownerSale]);
+  });
+  await as(db, staff, async (tx) => {
+    const { rows } = await tx.query(`select id, reverses_entry_id, note from public.entries order by recorded_at`);
+    assert.equal(rows.length, 2); // their sale + its correction
+    assert.equal(rows[1].reverses_entry_id, staffSale);
+    assert.equal(rows[1].note, 'Wrong price');
+    assert.ok(!rows.some((r) => r.id === ownerSale || r.reverses_entry_id === ownerSale));
+    // The correction's lines are visible too (stock went back up by 1).
+    assert.equal(Number(await one(tx, `select count(*) from public.entry_lines`)), 2);
+  });
+});

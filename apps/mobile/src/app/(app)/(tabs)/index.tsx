@@ -145,7 +145,8 @@ export default function Home() {
                   leading={<Tile icon={kindIcon[entry.kind]} />}
                   title={entryTitle(entry)}
                   detail={`${entryKindLabel(entry.kind)} · ${formatTime(new Date(entry.occurred_at))}`}
-                  trailing={<Money minor={amount} currency={currency} sign={amount === 0 ? 'auto' : 'always'} tone={amount > 0 ? 'gain' : 'ink'} />}
+                  trailing={<Money minor={amount} currency={currency} sign={amount === 0 ? 'auto' : 'always'} tone={amount > 0 && !entry.reverses_entry_id ? 'gain' : 'ink'} />}
+                  onPress={() => router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
                 />
               );
             })}

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CheckCircle, Info, WarningCircle, XCircle } from '@/ui/icons';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -32,7 +32,7 @@ export function Notice({ tone = 'info', title, children, action }: Props) {
         <Text variant="label" tone={look.fg}>
           {title}
         </Text>
-        {typeof children === 'string' ? (
+        {children != null && children !== false && !isValidElement(children) ? (
           <Text variant="caption" tone="ink">
             {children}
           </Text>

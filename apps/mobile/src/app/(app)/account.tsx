@@ -82,13 +82,6 @@ export default function Account() {
             detail="Every building block and state"
             onPress={() => router.push('/design')}
           />
-          <Row
-            divider
-            leading={<Tile icon={Info} tone="brand" />}
-            title="Record a sale (sample)"
-            detail="Try the keypad with a sample product"
-            onPress={() => router.push({ pathname: '/record', params: { preview: '1' } })}
-          />
         </Card>
 
         <Button
