@@ -20,7 +20,7 @@ export const CONFIG = {
   lr: 2e-4,
   lora_r: 16,
   eval_n: 48, // held-back conversations answered by the trained model
-  base_n: 16, // the same, by the untrained model, for comparison
+  base_n: 0, // untrained model's answers (16 were collected in run 1)
   max_new_tokens: 160,
   train_budget_s: 3 * 3600, // hard stop well inside the free weekly GPU time
 };

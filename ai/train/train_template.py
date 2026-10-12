@@ -10,6 +10,7 @@
 # Scoring happens back in the repo with ai/eval/score.mjs.
 import base64, gzip, json, os, re, subprocess, sys, time
 
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 T0 = time.time()
 OUT = "/kaggle/working"
 LOG = open(os.path.join(OUT, "train_log.txt"), "w")
@@ -23,6 +24,8 @@ def log(*a):
 
 
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "transformers", "accelerate", "peft", "bitsandbytes"], check=True)
+# Fast kernels for Qwen3.5's linear-attention layers; without them it still works, just slower.
+fla = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "flash-linear-attention"])
 
 import torch
 import transformers
@@ -34,6 +37,7 @@ CFG = __CONFIG__
 DATA = json.loads(gzip.decompress(base64.b64decode("__DATA__")).decode("utf-8"))
 TOOLS = DATA["tools"]
 
+log("flash-linear-attention installed:", fla.returncode == 0)
 log("torch", torch.__version__, "| transformers", transformers.__version__, "| gpu", torch.cuda.get_device_name(0) if torch.cuda.is_available() else "none")
 log("train", len(DATA["train"]), "| eval", len(DATA["eval"]), "| config", json.dumps(CFG))
 
@@ -156,7 +160,7 @@ def parse_calls(text):
 
 
 def strip_think(text):
-    return re.sub(r"<think>.*?</think>", "", text, flags=re.S).replace("<|im_end|>", "").strip()
+    return re.sub(r"<think>.*?</think>", "", text, flags=re.S).replace("<|im_end|>", "").replace("<|endoftext|>", "").strip()
 
 
 @torch.no_grad()
@@ -223,7 +227,23 @@ args = TrainingArguments(
     remove_unused_columns=False,
     seed=7,
 )
-trainer = Trainer(model=model, args=args, train_dataset=train, data_collator=collate, callbacks=[TimeGuard()])
+class ClarioTrainer(Trainer):
+    # Scores only the positions where Clario speaks. The full vocabulary
+    # (~250k words) at every position does not fit a 16 GB GPU.
+    def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
+        labels = inputs["labels"]
+        keep = (labels[0, 1:] != -100).nonzero().squeeze(-1)  # positions that predict a Clario token
+        out = model(input_ids=inputs["input_ids"], attention_mask=inputs["attention_mask"], logits_to_keep=keep)
+        logits = out.logits[0]
+        if logits.shape[0] != keep.shape[0]:  # model ignored logits_to_keep: fall back to slicing
+            logits = logits[keep]
+        targets = labels[0, keep + 1]
+        loss = torch.nn.functional.cross_entropy(logits.float(), targets)
+        return (loss, out) if return_outputs else loss
+
+
+trainer = ClarioTrainer(model=model, args=args, train_dataset=train, data_collator=collate, callbacks=[TimeGuard()])
+trainer.model_accepts_loss_kwargs = False
 result = trainer.train()
 log("trained:", json.dumps(result.metrics))
 model.save_pretrained(os.path.join(OUT, "adapter"))
