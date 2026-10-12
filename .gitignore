@@ -6,3 +6,6 @@ node_modules/
 .DS_Store
 supabase/.temp/
 supabase/.branches/
+
+# Generated AI training data (rebuilt from voice.json; may hold real wording)
+ai/data/

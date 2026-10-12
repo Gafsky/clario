@@ -2,7 +2,10 @@
   "name": "clario",
   "private": true,
   "scripts": {
-    "test:db": "node --test \"supabase/tests/*.test.mjs\""
+    "test:db": "node --test \"supabase/tests/*.test.mjs\"",
+    "test:ai": "node --test \"ai/tests/*.test.mjs\"",
+    "ai:generate": "node ai/generator/build-dataset.mjs",
+    "ai:score": "node ai/eval/score.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",

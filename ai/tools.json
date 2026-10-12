@@ -1,0 +1,89 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "get_summary",
+      "description": "Sales, goods cost, expenses, profit, money taken out and money received for today, this week or this month, compared with the same stretch of the previous period. Figures the person may not see are null.",
+      "parameters": {
+        "type": "object",
+        "properties": { "period": { "type": "string", "enum": ["today", "week", "month"] } },
+        "required": ["period"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_daily_figures",
+      "description": "Sales, profit and expenses for each of the last N days, oldest first. Use for trends and comparisons between days.",
+      "parameters": {
+        "type": "object",
+        "properties": { "days": { "type": "integer", "minimum": 1, "maximum": 31 } },
+        "required": ["days"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_top_products",
+      "description": "Best-selling products in a period, ranked by money in (revenue), profit or quantity sold.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "period": { "type": "string", "enum": ["today", "week", "month"] },
+          "by": { "type": "string", "enum": ["revenue", "profit", "quantity"] },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 10 }
+        },
+        "required": ["period", "by"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_restock_advice",
+      "description": "Products that sold in the last 14 days or are at their low-stock alert, with stock left and roughly how many days it will last at the current pace. Soonest to run out first.",
+      "parameters": {
+        "type": "object",
+        "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 10 } }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_debts",
+      "description": "Money people owe the business: all open debts, only overdue ones, or ones due in the next 3 days. Includes balance and due date.",
+      "parameters": {
+        "type": "object",
+        "properties": { "which": { "type": "string", "enum": ["open", "overdue", "due_soon"] } },
+        "required": ["which"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_expenses_by_category",
+      "description": "Spending in a period broken down by category (transport, rent, salaries…).",
+      "parameters": {
+        "type": "object",
+        "properties": { "period": { "type": "string", "enum": ["today", "week", "month"] } },
+        "required": ["period"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "find_product",
+      "description": "Look up a product by name: price, stock and (if allowed) buying cost.",
+      "parameters": {
+        "type": "object",
+        "properties": { "name": { "type": "string" } },
+        "required": ["name"]
+      }
+    }
+  }
+]

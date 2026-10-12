@@ -1,0 +1,210 @@
+{
+  "_how_to": "Write how real customers ask each question and how Clario should answer. Use {placeholders} for figures and names; never type numbers or money. Each case lists what the answer must say.",
+  "system_prompt": "",
+  "intents": {
+    "profit": {
+      "_about": "How much profit the business made in a period.",
+      "_cases": {
+        "up": "{profit}, {change} more than the same time in the previous period. Also: {sales}, {expenses}",
+        "down": "{profit}, {change} less than the same time in the previous period. Also: {sales}, {expenses}",
+        "same": "{profit}, same as the previous period. Also: {sales}, {expenses}",
+        "loss": "A loss of {loss}. Also: {sales}, {expenses}",
+        "nothing_yet": "No sales or expenses recorded in this period yet.",
+        "not_allowed": "This person’s role can’t see profit."
+      },
+      "questions": {
+        "today": [],
+        "week": [],
+        "month": []
+      },
+      "answers": {
+        "up": [],
+        "down": [],
+        "same": [],
+        "loss": [],
+        "nothing_yet": [],
+        "not_allowed": []
+      }
+    },
+    "sales": {
+      "_about": "How much the business sold (money in from sales) in a period.",
+      "_cases": {
+        "some": "Sold {sales} in the period.",
+        "nothing_yet": "No sales in this period yet.",
+        "not_allowed": "This person’s role can’t see total sales."
+      },
+      "questions": {
+        "today": [],
+        "week": [],
+        "month": []
+      },
+      "answers": {
+        "some": [],
+        "nothing_yet": [],
+        "not_allowed": []
+      }
+    },
+    "expenses": {
+      "_about": "How much was spent on running costs in a period, and on what.",
+      "_cases": {
+        "some": "Spent {expenses} in total; the biggest was {top_category} at {top_spent}.",
+        "none": "No expenses recorded in this period.",
+        "not_allowed": "This person’s role can’t see expenses."
+      },
+      "questions": {
+        "today": [],
+        "week": [],
+        "month": []
+      },
+      "answers": {
+        "some": [],
+        "none": [],
+        "not_allowed": []
+      }
+    },
+    "best_seller": {
+      "_about": "Which product brought in the most money in a period.",
+      "_cases": {
+        "some": "{top_product} brought in the most: {top_sales} from {top_quantity} sold.",
+        "none": "Nothing was sold in this period.",
+        "not_allowed": "This person’s role can’t see sales by product."
+      },
+      "questions": {
+        "today": [],
+        "week": [],
+        "month": []
+      },
+      "answers": {
+        "some": [],
+        "none": [],
+        "not_allowed": []
+      }
+    },
+    "most_profitable": {
+      "_about": "Which product made the most profit in a period.",
+      "_cases": {
+        "some": "{top_product} made the most profit: {top_profit}.",
+        "none": "Nothing was sold in this period.",
+        "not_allowed": "This person’s role can’t see profit."
+      },
+      "questions": {
+        "today": [],
+        "week": [],
+        "month": []
+      },
+      "answers": {
+        "some": [],
+        "none": [],
+        "not_allowed": []
+      }
+    },
+    "restock": {
+      "_about": "What to restock first, based on how fast things sell.",
+      "_cases": {
+        "urgent": "{product} will run out first: {stock} left, about {days} days at the current pace.",
+        "at_alert": "{product} is at its low-stock alert with {stock} left (not selling fast).",
+        "nothing_needed": "Nothing is running low or selling fast.",
+        "not_allowed": "This person’s role can’t see restock advice."
+      },
+      "questions": [],
+      "answers": {
+        "urgent": [],
+        "at_alert": [],
+        "nothing_needed": [],
+        "not_allowed": []
+      }
+    },
+    "product_stock": {
+      "_about": "How many of a named product are left, and its price.",
+      "_cases": {
+        "found": "{product} has {stock} left; it sells for {price}.",
+        "not_counted": "{product} isn’t counted (stock not tracked); it sells for {price}.",
+        "not_found": "No product with that name."
+      },
+      "questions": [],
+      "answers": {
+        "found": [],
+        "not_counted": [],
+        "not_found": []
+      }
+    },
+    "product_margin": {
+      "_about": "How much profit one of a named product makes.",
+      "_cases": {
+        "known": "{product}: sells for {price}, costs {cost}, so {profit_each} profit on each.",
+        "cost_unknown": "The buying cost of {product} isn’t recorded, so profit per item isn’t known.",
+        "not_allowed": "This person’s role can’t see buying costs.",
+        "not_found": "No product with that name."
+      },
+      "questions": [],
+      "answers": {
+        "known": [],
+        "cost_unknown": [],
+        "not_allowed": [],
+        "not_found": []
+      }
+    },
+    "who_owes": {
+      "_about": "Who owes the business money and how much in total.",
+      "_cases": {
+        "some": "{count} people owe {total} in total; {first_name} owes {first_owes}.",
+        "one": "Only {first_name} owes, {first_owes}.",
+        "none": "Nobody owes the business anything.",
+        "not_allowed": "This person’s role can’t see debts."
+      },
+      "questions": [],
+      "answers": {
+        "some": [],
+        "one": [],
+        "none": [],
+        "not_allowed": []
+      }
+    },
+    "overdue": {
+      "_about": "Which debts are past their due date.",
+      "_cases": {
+        "some": "{count} debts are overdue; {first_name} owes {first_owes}, due {first_due}.",
+        "none": "No debts are overdue.",
+        "not_allowed": "This person’s role can’t see debts."
+      },
+      "questions": [],
+      "answers": {
+        "some": [],
+        "none": [],
+        "not_allowed": []
+      }
+    },
+    "taken_out": {
+      "_about": "How much the owner took out of the business in a period.",
+      "_cases": {
+        "some": "Took out {taken_out} in the period (not an expense; profit unchanged).",
+        "none": "Nothing taken out in this period.",
+        "not_allowed": "This person’s role can’t see money taken out."
+      },
+      "questions": {
+        "today": [],
+        "week": [],
+        "month": []
+      },
+      "answers": {
+        "some": [],
+        "none": [],
+        "not_allowed": []
+      }
+    },
+    "best_day": {
+      "_about": "Which day this week was best for profit.",
+      "_cases": {
+        "some": "The best day was {best_day} with {best_profit} profit.",
+        "nothing_yet": "No profit recorded in the last 7 days.",
+        "not_allowed": "This person’s role can’t see profit."
+      },
+      "questions": [],
+      "answers": {
+        "some": [],
+        "nothing_yet": [],
+        "not_allowed": []
+      }
+    }
+  }
+}
