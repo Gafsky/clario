@@ -35,12 +35,13 @@ export async function recordSale(businessId: string, entryId: string, lines: Car
   if (error) fail('record sale', error);
 }
 
-export type ActivityFilter = 'all' | 'sales' | 'stock';
+export type ActivityFilter = 'all' | 'sales' | 'stock' | 'money';
 
 const kindsFor: Record<ActivityFilter, EntryKind[] | null> = {
   all: null,
   sales: ['sale'],
   stock: ['stock_purchase', 'stock_adjustment'],
+  money: ['expense', 'owner_withdrawal', 'financing_in'],
 };
 
 export async function listActivity(businessId: string, filter: ActivityFilter, limit = 60): Promise<EntryRow[]> {

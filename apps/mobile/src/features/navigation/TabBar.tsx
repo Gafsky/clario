@@ -55,10 +55,10 @@ export function TabBar({ state, navigation, insets }: BottomTabBarProps) {
         <Pressable
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-            router.push('/record');
+            router.push('/new');
           }}
           accessibilityRole="button"
-          accessibilityLabel="Record a sale"
+          accessibilityLabel="Record something"
           style={({ pressed }) => [
             styles.plus,
             { backgroundColor: colors.brand, shadowColor: colors.shadow },

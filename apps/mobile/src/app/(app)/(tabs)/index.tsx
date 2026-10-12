@@ -13,7 +13,7 @@ import { initialsOf } from '@/lib/names';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Card, Icon, IconButton, Money, Row, Screen, Segmented, StateView, Text, Tile } from '@/ui';
-import { ArrowUpRight, Check, HandCoins, Package, Receipt, Tag, User, Warning, WifiSlash, type IconProps } from '@/ui/icons';
+import { ArrowUpRight, Bank, Check, HandCoins, Package, Receipt, Tag, User, Warning, WifiSlash, type IconProps } from '@/ui/icons';
 
 const periods = [
   { value: 'today', label: 'Today' },
@@ -98,6 +98,31 @@ export default function Home() {
           ]}
         />
 
+        {data && ((data.current.owner_withdrawals_minor ?? 0) > 0 || (data.current.financing_in_minor ?? 0) > 0) && (
+          <Card title="Outside your profit">
+            <Text variant="caption" tone="muted" style={styles.cardIntro}>
+              Money that moved but isn’t sales, expenses or profit.
+            </Text>
+            {(data.current.owner_withdrawals_minor ?? 0) > 0 && (
+              <Row
+                leading={<Tile icon={ArrowUpRight} />}
+                title="Taken out by you"
+                detail="Not an expense, but the business has less cash"
+                trailing={<Money minor={-(data.current.owner_withdrawals_minor ?? 0)} currency={currency} sign="always" />}
+              />
+            )}
+            {(data.current.financing_in_minor ?? 0) > 0 && (
+              <Row
+                divider={(data.current.owner_withdrawals_minor ?? 0) > 0}
+                leading={<Tile icon={Bank} />}
+                title="Money received"
+                detail="Loans and money put in, not sales"
+                trailing={<Money minor={data.current.financing_in_minor ?? 0} currency={currency} sign="always" />}
+              />
+            )}
+          </Card>
+        )}
+
         {data && data.lowStock.length > 0 && (
           <Card title="Needs attention" count={data.lowStock.length}>
             {data.lowStock.map((p, i) => (
@@ -138,14 +163,15 @@ export default function Home() {
           <Card title="Recent" action={{ label: 'See all', onPress: () => router.navigate('/activity') }}>
             {data.recent.map((entry, i) => {
               const amount = entrySignedAmount(entry);
+              const wasCorrected = data.recent.some((r) => r.reverses_entry_id === entry.id);
               return (
                 <Row
                   key={entry.id}
                   divider={i > 0}
                   leading={<Tile icon={kindIcon[entry.kind]} />}
                   title={entryTitle(entry)}
-                  detail={`${entryKindLabel(entry.kind)} · ${formatTime(new Date(entry.occurred_at))}`}
-                  trailing={<Money minor={amount} currency={currency} sign={amount === 0 ? 'auto' : 'always'} tone={amount > 0 && !entry.reverses_entry_id ? 'gain' : 'ink'} />}
+                  detail={`${entryKindLabel(entry.kind)} · ${formatTime(new Date(entry.occurred_at))}${wasCorrected ? ' · corrected' : ''}`}
+                  trailing={<Money minor={amount} currency={currency} sign={amount === 0 ? 'auto' : 'always'} tone={wasCorrected ? 'muted' : amount > 0 && !entry.reverses_entry_id ? 'gain' : 'ink'} />}
                   onPress={() => router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
                 />
               );

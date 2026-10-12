@@ -1,18 +1,47 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
 import { can, useCurrentBusiness } from '@/business/BusinessProvider';
 import { newId } from '@/features/products/api';
 import { correctEntry, getEntry, SalesError, type EntryDetail } from '@/features/sales/api';
 import { formatWhen } from '@/lib/dates';
-import { entryKindLabel } from '@/lib/entries';
+import { entryKindLabel, expenseLabel } from '@/lib/entries';
 import { formatMoney } from '@/lib/money';
 import { formatQuantity } from '@/lib/stock';
 import { useLoader } from '@/lib/useLoader';
 import { space } from '@/theme/tokens';
 import { Button, Card, Field, Money, Notice, Row, Screen, ScreenHeader, StateView, Text } from '@/ui';
 import { ArrowCounterClockwise, Receipt, WifiSlash } from '@/ui/icons';
+
+const savedTitle: Partial<Record<string, string>> = {
+  sale: 'Sale recorded',
+  expense: 'Expense recorded',
+  owner_withdrawal: 'Money taken out recorded',
+  financing_in: 'Money received recorded',
+};
+
+function savedBody(kind: string, showCosts: boolean) {
+  switch (kind) {
+    case 'sale':
+      return `Stock has been updated${showCosts ? ' and profit worked out' : ''}.`;
+    case 'expense':
+      return 'It now counts against your profit for that day.';
+    case 'owner_withdrawal':
+      return 'Kept separate from expenses, so your profit is unchanged.';
+    case 'financing_in':
+      return 'Kept separate from sales, so it doesn’t count as profit.';
+    default:
+      return '';
+  }
+}
+
+const anotherHref: Partial<Record<string, Href>> = {
+  sale: '/record',
+  expense: { pathname: '/record', params: { kind: 'expense' } },
+  owner_withdrawal: { pathname: '/record', params: { kind: 'withdrawal' } },
+  financing_in: { pathname: '/record', params: { kind: 'loan' } },
+};
 
 const recordPermission: Record<string, string> = {
   sale: 'sales.record',
@@ -87,14 +116,14 @@ function EntryView({ entry, header, fromSale, reload, refreshing, refresh }: { e
               <Button label="Done" variant="secondary" size="large" fill onPress={() => router.dismissAll()} />
             </View>
             <View style={styles.flex}>
-              <Button label="New sale" size="large" fill onPress={() => router.replace('/record')} />
+              <Button label={entry.kind === 'sale' ? 'New sale' : 'Record another'} size="large" fill onPress={() => router.replace(anotherHref[entry.kind] ?? '/new')} />
             </View>
           </View>
         ) : undefined
       }
     >
       <View style={styles.stack}>
-        {fromSale && <Notice tone="success" title="Sale recorded">Stock has been updated{showCosts ? ' and profit worked out' : ''}.</Notice>}
+        {fromSale && <Notice tone="success" title={savedTitle[entry.kind] ?? 'Saved'}>{savedBody(entry.kind, showCosts)}</Notice>}
         {entry.correction && (
           <Notice tone="warning" title="This was corrected">
             {`Cancelled out by ${by(entry.correction.recordedByName, entry.correction.recordedBy)} (${formatWhen(new Date(entry.correction.recordedAt))})${entry.correction.reason ? `: “${entry.correction.reason}”` : ''}. It no longer counts in your figures.`}
@@ -139,9 +168,21 @@ function EntryView({ entry, header, fromSale, reload, refreshing, refresh }: { e
         )}
 
         <Card title="Details">
-          <Row title="Recorded by" trailing={<Text variant="bodyStrong">{by(entry.recordedByName, entry.recordedBy)}</Text>} trailingDetail={formatWhen(new Date(entry.recordedAt))} />
-          {entry.counterparty && <Row divider title={isSale ? 'Customer' : 'Name'} trailing={<Text variant="bodyStrong">{entry.counterparty}</Text>} />}
+          {entry.expenseCategory && <Row title="For" trailing={<Text variant="bodyStrong">{expenseLabel(entry.expenseCategory)}</Text>} />}
+          {entry.counterparty && (
+            <Row
+              divider={!!entry.expenseCategory}
+              title={isSale ? 'Customer' : entry.kind === 'expense' ? 'Paid to' : entry.kind === 'financing_in' ? 'From' : entry.kind === 'stock_purchase' ? 'Supplier' : 'Name'}
+              trailing={<Text variant="bodyStrong">{entry.counterparty}</Text>}
+            />
+          )}
           {entry.note && !isCorrection && <Row divider title="Note" detail={entry.note} />}
+          <Row
+            divider={!!(entry.expenseCategory || entry.counterparty || (entry.note && !isCorrection))}
+            title="Recorded by"
+            trailing={<Text variant="bodyStrong">{by(entry.recordedByName, entry.recordedBy)}</Text>}
+            trailingDetail={formatWhen(new Date(entry.recordedAt))}
+          />
         </Card>
 
         {canCorrect && !correcting && (

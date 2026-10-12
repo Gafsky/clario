@@ -54,3 +54,12 @@ export function groupByDay<T>(items: T[], dateOf: (item: T) => Date, now: Date =
   }
   return groups;
 }
+
+// When something happened, for entries recorded late: now, or yesterday at the
+// same time of day (clamped so it's never in the future).
+export function occurredAt(when: 'today' | 'yesterday', now: Date = new Date()): Date {
+  if (when === 'today') return now;
+  const d = new Date(now);
+  d.setDate(d.getDate() - 1);
+  return d;
+}

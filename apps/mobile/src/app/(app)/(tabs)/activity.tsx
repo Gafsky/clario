@@ -47,6 +47,7 @@ export default function Activity() {
             { value: 'all', label: 'All' },
             { value: 'sales', label: 'Sales' },
             { value: 'stock', label: 'Stock' },
+            { value: 'money', label: 'Money' },
           ]}
           value={filter}
           onChange={setFilter}
@@ -59,8 +60,8 @@ export default function Activity() {
         {data && data.length === 0 && (
           <StateView
             icon={ListBullets}
-            title={filter === 'stock' ? 'No stock changes yet' : filter === 'sales' ? 'No sales yet' : 'Nothing recorded yet'}
-            body="Tap the green + to record a sale. Everything you record appears here, newest first."
+            title={filter === 'stock' ? 'No stock changes yet' : filter === 'sales' ? 'No sales yet' : filter === 'money' ? 'No expenses or money movements yet' : 'Nothing recorded yet'}
+            body="Tap the green + to record something. Everything you record appears here, newest first."
             action={can(business, 'sales.record') ? { label: 'Record a sale', onPress: () => router.push('/record') } : undefined}
           />
         )}

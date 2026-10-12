@@ -6,6 +6,7 @@ export default function AppLayout() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="new" options={{ presentation: 'modal' }} />
       <Stack.Screen name="record" options={{ presentation: 'modal' }} />
       <Stack.Screen name="stock-in" options={{ presentation: 'modal' }} />
       <Stack.Screen name="product/new" options={{ presentation: 'modal' }} />

@@ -44,4 +44,13 @@ export { ArchiveIcon as Archive } from 'phosphor-react-native/src/icons/Archive'
 export { ArrowCounterClockwiseIcon as ArrowCounterClockwise } from 'phosphor-react-native/src/icons/ArrowCounterClockwise';
 export { ScalesIcon as Scales } from 'phosphor-react-native/src/icons/Scales';
 export { ClockCounterClockwiseIcon as ClockCounterClockwise } from 'phosphor-react-native/src/icons/ClockCounterClockwise';
+export { CarIcon as Car } from 'phosphor-react-native/src/icons/Car';
+export { MopedIcon as Moped } from 'phosphor-react-native/src/icons/Moped';
+export { LightningIcon as Lightning } from 'phosphor-react-native/src/icons/Lightning';
+export { DeviceMobileIcon as DeviceMobile } from 'phosphor-react-native/src/icons/DeviceMobile';
+export { UsersIcon as Users } from 'phosphor-react-native/src/icons/Users';
+export { MegaphoneIcon as Megaphone } from 'phosphor-react-native/src/icons/Megaphone';
+export { BankIcon as Bank } from 'phosphor-react-native/src/icons/Bank';
+export { WalletIcon as Wallet } from 'phosphor-react-native/src/icons/Wallet';
+export { HouseLineIcon as HouseLine } from 'phosphor-react-native/src/icons/HouseLine';
 export type { IconProps } from 'phosphor-react-native';

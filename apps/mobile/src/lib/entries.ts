@@ -26,11 +26,11 @@ const kindLabel: Record<EntryKind, string> = {
   stock_adjustment: 'Stock count',
   expense: 'Expense',
   owner_withdrawal: 'Taken out',
-  financing_in: 'Loan received',
+  financing_in: 'Money received',
   debt_payment: 'Debt repaid',
 };
 
-const expenseLabel: Record<string, string> = {
+const expenseLabels: Record<string, string> = {
   transport: 'Transport',
   delivery: 'Delivery',
   packaging: 'Packaging',
@@ -65,19 +65,23 @@ export function entryTitle(e: EntryRow): string {
       title = linesTitle(e.entry_lines) ?? kindLabel[e.kind];
       break;
     case 'expense':
-      title = expenseLabel[e.expense_category ?? 'other'] ?? 'Expense';
+      title = expenseLabels[e.expense_category ?? 'other'] ?? 'Expense';
       break;
     case 'owner_withdrawal':
       title = 'Taken out by you';
       break;
     case 'financing_in':
-      title = e.counterparty_name ? `Loan from ${e.counterparty_name}` : 'Loan received';
+      title = e.counterparty_name ? `Money from ${e.counterparty_name}` : 'Money received';
       break;
     case 'debt_payment':
       title = e.counterparty_name ? `${e.counterparty_name} paid back` : 'Debt repaid';
       break;
   }
   return e.reverses_entry_id ? `Corrected: ${title}` : title;
+}
+
+export function expenseLabel(category: string): string {
+  return expenseLabels[category] ?? 'Expense';
 }
 
 export function entryKindLabel(kind: EntryKind): string {

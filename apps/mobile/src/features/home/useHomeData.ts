@@ -17,6 +17,8 @@ export type PeriodFigures = {
   sale_lines_missing_cost: number | null;
   expenses_minor: number | null;
   net_profit_minor: number | null;
+  owner_withdrawals_minor: number | null;
+  financing_in_minor: number | null;
 };
 
 export type HomeData = {

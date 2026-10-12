@@ -76,6 +76,13 @@ The app never writes tables directly. Hiding a button is never the only protecti
 - Selling more than Clario thinks is in stock is allowed with a warning; stock goes below zero until stock-in or a count correction.
 - Corrections: `reverse_entry` with a required reason. Both entries stay; the original is shown as cancelled. Staff can see a correction of their own sale even when the owner made it.
 
+## Expenses, money taken out, money received (Stage 7)
+
+- Three separate entry kinds, never mixed: `expense` (reduces profit), `owner_withdrawal` (not an expense; reduces cash, not profit), `financing_in` (loans and money put in; not sales or profit).
+- The green + opens a menu filtered by the person's permissions. Withdrawals and money received are owner-only.
+- Entries can be dated today or yesterday for things recorded late.
+- Home shows withdrawals and money received in an “Outside your profit” card.
+
 ## Offline
 
 Not implemented yet, by design. The ledger is already shaped for it (client-generated IDs, idempotent

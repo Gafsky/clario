@@ -25,7 +25,7 @@ test('sales read as quantity × product', () => {
 test('money entries read naturally', () => {
   assert.equal(entryTitle({ ...base, kind: 'expense', expense_category: 'transport' }), 'Transport');
   assert.equal(entryTitle({ ...base, kind: 'owner_withdrawal' }), 'Taken out by you');
-  assert.equal(entryTitle({ ...base, kind: 'financing_in', counterparty_name: 'LAPO' }), 'Loan from LAPO');
+  assert.equal(entryTitle({ ...base, kind: 'financing_in', counterparty_name: 'LAPO' }), 'Money from LAPO');
   assert.equal(entryTitle({ ...base, kind: 'debt_payment', counterparty_name: 'John' }), 'John paid back');
 });
 

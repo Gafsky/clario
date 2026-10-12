@@ -434,3 +434,20 @@ test("a staff member sees the owner's correction of their own sale, and nothing 
     assert.equal(Number(await one(tx, `select count(*) from public.entry_lines`)), 2);
   });
 });
+
+test('a manager can record expenses but not money taken out or loans', async () => {
+  const { businessId } = await newBusiness();
+  const manager = await addMember(businessId, 'manager');
+  await as(db, manager, (tx) => tx.query(`select public.record_money_entry($1, $2, 'expense', 5000, now(), 'transport')`, [uuid(), businessId]));
+  await assert.rejects(as(db, manager, (tx) => tx.query(`select public.record_money_entry($1, $2, 'owner_withdrawal', 5000)`, [uuid(), businessId])), /permission_denied/);
+  await assert.rejects(as(db, manager, (tx) => tx.query(`select public.record_money_entry($1, $2, 'financing_in', 5000)`, [uuid(), businessId])), /permission_denied/);
+});
+
+test('an expense recorded for yesterday counts in yesterday, not today', async () => {
+  const { owner, businessId } = await newBusiness();
+  const s = await as(db, owner, async (tx) => {
+    await tx.query(`select public.record_money_entry($1, $2, 'expense', 80000, now() - interval '1 day', 'rent')`, [uuid(), businessId]);
+    return one(tx, `select public.home_summary($1, 'today', now(), 'UTC')`, [businessId]);
+  });
+  assert.equal(s.current.expenses_minor, 0);
+});
