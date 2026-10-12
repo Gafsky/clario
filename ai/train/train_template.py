@@ -32,7 +32,7 @@ import transformers
 from transformers import AutoModelForMultimodalLM, AutoTokenizer, AutoProcessor, BitsAndBytesConfig, Trainer, TrainingArguments, TrainerCallback
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 
-BASE = "Qwen/Qwen3.5-4B"
+BASE = __BASE__
 CFG = __CONFIG__
 DATA = json.loads(gzip.decompress(base64.b64decode("__DATA__")).decode("utf-8"))
 TOOLS = DATA["tools"]

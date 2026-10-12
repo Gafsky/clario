@@ -60,16 +60,18 @@ export async function status(slug) {
   return call(K, 'GetKernelSessionStatus', { userName: user, kernelSlug: slug });
 }
 
-export async function output(slug, folder) {
+export async function output(slug, folder, { weights = false } = {}) {
   const user = await whoami();
   const r = await call(K, 'ListKernelSessionOutput', { userName: user, kernelSlug: slug, pageSize: 50 });
   mkdirSync(folder, { recursive: true });
   const saved = [];
   for (const f of r.files ?? []) {
-    if (!/\.(jsonl|json|txt|log)$/.test(f.fileName)) continue; // results only; the model weights stay on Kaggle
+    // Results by default; the trained weights only when asked (--weights).
+    if (!/\.(jsonl|json|txt|log|md)$/.test(f.fileName) && !(weights && f.fileName.startsWith('adapter/'))) continue;
     const res = await fetch(f.url);
     if (!res.ok) continue;
-    const path = join(folder, f.fileName.replace(/[\\/]/g, '_'));
+    const path = join(folder, ...f.fileName.split('/').filter((p) => p && p !== '..'));
+    mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, Buffer.from(await res.arrayBuffer()));
     saved.push(path);
   }
@@ -84,7 +86,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     quota: async () => console.log(JSON.stringify(await call(K, 'GetAcceleratorQuotaStatistics', {}), null, 2)),
     push: async () => console.log(JSON.stringify(await push(args[0], args[1], args[2]), null, 2)),
     status: async () => console.log(JSON.stringify(await status(args[0]), null, 2)),
-    output: async () => console.log(JSON.stringify(await output(args[0], args[1] ?? join(dirname(fileURLToPath(import.meta.url)), 'out')), null, 2)),
+    output: async () => console.log(JSON.stringify(await output(args[0], args[1] ?? join(dirname(fileURLToPath(import.meta.url)), 'out'), { weights: args.includes('--weights') }), null, 2)),
   }[cmd];
   if (!run) {
     console.error('usage: node ai/train/kaggle.mjs whoami|quota|push|status|output ...');
