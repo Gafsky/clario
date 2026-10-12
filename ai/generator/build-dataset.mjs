@@ -36,6 +36,10 @@ const FORBIDDEN = /[0-9₦$£€₵]|GH₵|KSh/;
 
 export function validateVoice(voice) {
   const errors = [];
+  for (const [p, text] of Object.entries(voice.periods ?? {})) {
+    if (!PERIODS.includes(p)) errors.push(`periods.${p}: must be today, week or month`);
+    else if (text && FORBIDDEN.test(text)) errors.push(`periods.${p}: contains a number or money sign`);
+  }
   const check = (where, text, allowed) => {
     if (typeof text !== 'string' || !text.trim()) return errors.push(`${where}: empty`);
     if (FORBIDDEN.test(text.replace(PLACEHOLDER, ''))) errors.push(`${where}: contains a number or money sign; figures must come from {placeholders}`);
@@ -55,7 +59,11 @@ export function validateVoice(voice) {
       }
     } else {
       if (v.questions && !Array.isArray(v.questions)) errors.push(`${id}.questions: must be a list`);
-      (Array.isArray(v.questions) ? v.questions : []).forEach((q, n) => check(`${id}.questions[${n}]`, q, qAllowed));
+      (Array.isArray(v.questions) ? v.questions : []).forEach((q, n) => {
+        check(`${id}.questions[${n}]`, q, qAllowed);
+        // The question must name the product, or the model learns to invent one.
+        if (intent.slots.includes('product') && typeof q === 'string' && !placeholders(q).has('product')) errors.push(`${id}.questions[${n}]: must include {product}`);
+      });
     }
     for (const [variant, list] of Object.entries(v.answers ?? {})) {
       if (!intent.variants[variant]) {
@@ -63,6 +71,7 @@ export function validateVoice(voice) {
         continue;
       }
       const allowed = placeholders(intent.variants[variant]);
+      if (intent.slots.includes('period')) allowed.add('period');
       (list ?? []).forEach((a, n) => check(`${id}.answers.${variant}[${n}]`, a, allowed));
     }
   }
@@ -150,7 +159,13 @@ export async function buildExamples({ db, seeds, voice, now, maxStage = Infinity
             continue;
           }
           const question = fill(r.pick(questions), slots);
-          const answer = fill(r.pick(answers), values);
+          const template = r.pick(answers);
+          const periodWords = voice.periods?.[slots.period]?.trim();
+          if (placeholders(template).has('period') && !periodWords) {
+            miss(`periods.${slots.period}`);
+            continue;
+          }
+          const answer = fill(template, { ...values, period: periodWords });
           const callIds = calls.map((_, i) => `call_${i + 1}`);
           examples.push({
             id: `${seed}-${intent.id}-${role}-${k}`,

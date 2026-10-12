@@ -1,0 +1,478 @@
+<title>Clario Wording Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a ledger-like index of question types on the left, one editing sheet on the right; stacks on phones. */
+:root {
+  --canvas: #F5F7F6; --surface: #FFFFFF; --sunken: #EBF0EE;
+  --ink: #0D1F19; --muted: #5B6A64; --faint: #8A9893; --rule: #E2E8E5; --rule-strong: #CBD5D0;
+  --brand: #0B4A39; --on-brand: #FFFFFF; --brand-soft: #E1EFE8; --link: #0B6B50; --mark: #2FB57F;
+  --loss: #B93A26; --loss-soft: #FBE4DE; --warn: #9A5800; --warn-soft: #FBEBD3; --gain: #0F7A55;
+  --font: "Familjen Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --canvas: #0A100E; --surface: #111A17; --sunken: #18231F;
+  --ink: #E6EEEA; --muted: #93A39C; --faint: #6E7D77; --rule: #1E2925; --rule-strong: #2C3A35;
+  --brand: #34C08A; --on-brand: #03140D; --brand-soft: #14302A; --link: #5FD3A3; --mark: #34C08A;
+  --loss: #F08573; --loss-soft: #341A15; --warn: #E8B04F; --warn-soft: #2E2412; --gain: #5BCF95;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --canvas: #0A100E; --surface: #111A17; --sunken: #18231F;
+  --ink: #E6EEEA; --muted: #93A39C; --faint: #6E7D77; --rule: #1E2925; --rule-strong: #2C3A35;
+  --brand: #34C08A; --on-brand: #03140D; --brand-soft: #14302A; --link: #5FD3A3; --mark: #34C08A;
+  --loss: #F08573; --loss-soft: #341A15; --warn: #E8B04F; --warn-soft: #2E2412; --gain: #5BCF95;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 16px; padding-block: 20px 64px; display: grid; gap: 20px; }
+header.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mark { width: 34px; height: 34px; flex: none; }
+.top h1 { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+.top p { margin: 0; color: var(--muted); font-size: 14px; }
+.top .titles { min-width: 0; flex: 1; }
+.status { font-size: 13px; padding: 6px 12px; border-radius: 999px; background: var(--sunken); color: var(--muted); white-space: nowrap; }
+.status[data-kind="ok"] { background: var(--brand-soft); color: var(--gain); }
+.status[data-kind="bad"] { background: var(--loss-soft); color: var(--loss); }
+.banner { padding: 12px 16px; border-radius: var(--r); background: var(--warn-soft); color: var(--warn); font-size: 14px; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.rule { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); padding: 14px 16px; font-size: 14px; color: var(--muted); }
+.rule b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
+.layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 20px; align-items: start; }
+nav.index { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); padding: 8px; }
+.group-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); padding: 12px 10px 4px; font-weight: 600; }
+.navbtn { display: flex; width: 100%; align-items: center; gap: 10px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; text-align: left; padding: 8px 10px; border-radius: 10px; cursor: pointer; min-height: 40px; }
+.navbtn:hover { background: var(--sunken); }
+.navbtn[aria-current="true"] { background: var(--brand-soft); color: var(--link); font-weight: 600; }
+.navbtn .name { flex: 1; min-width: 0; }
+.count { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--faint); }
+.count.done { color: var(--gain); }
+.pick { display: none; }
+.sheet { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); padding: 24px; min-width: 0; display: grid; gap: 28px; }
+.sheet h2 { font-size: 24px; margin: 0; letter-spacing: -0.015em; text-wrap: balance; }
+.sheet .lede { margin: 4px 0 0; color: var(--muted); max-width: 62ch; }
+.stage { display: inline-block; font-size: 12px; color: var(--muted); background: var(--sunken); padding: 2px 8px; border-radius: 6px; margin-bottom: 8px; }
+section.block { display: grid; gap: 12px; }
+section.block > h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0; font-weight: 600; }
+.hint { font-size: 14px; color: var(--muted); margin: 0; max-width: 65ch; }
+.tabs { display: flex; gap: 4px; background: var(--sunken); padding: 4px; border-radius: 12px; width: fit-content; max-width: 100%; flex-wrap: wrap; }
+.tab { border: 0; background: none; font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 9px; color: var(--muted); cursor: pointer; min-height: 36px; }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.case { border: 1px solid var(--rule); border-radius: 12px; padding: 16px; display: grid; gap: 10px; }
+.case.locked { border-color: var(--warn); border-style: dashed; }
+.case-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.case-name { font-weight: 600; font-size: 15px; }
+.case-when { color: var(--muted); font-size: 14px; flex-basis: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chips .label { font-size: 12px; color: var(--faint); margin-right: 2px; }
+.chip { font: inherit; font-size: 13px; border: 1px solid var(--rule-strong); background: var(--canvas); color: var(--link); border-radius: 8px; padding: 3px 9px; cursor: pointer; font-family: var(--mono); }
+.chip:hover { border-color: var(--link); }
+.chip small { font-family: var(--font); color: var(--faint); margin-left: 4px; }
+.lines { display: grid; gap: 8px; }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: start; }
+.line textarea { width: 100%; resize: none; overflow: hidden; font: inherit; font-size: 15px; color: var(--ink); background: var(--canvas); border: 1px solid var(--rule-strong); border-radius: 10px; padding: 9px 12px; min-height: 42px; line-height: 1.4; }
+.line textarea:focus { outline: 2px solid var(--brand); outline-offset: 1px; border-color: transparent; }
+.line textarea[aria-invalid="true"] { border-color: var(--loss); }
+.remove { border: 0; background: none; color: var(--faint); font: inherit; font-size: 20px; width: 40px; height: 42px; border-radius: 10px; cursor: pointer; }
+.remove:hover { background: var(--loss-soft); color: var(--loss); }
+.note { grid-column: 1 / -1; font-size: 13px; margin-top: -2px; }
+.note.err { color: var(--loss); }
+.note.preview { color: var(--muted); }
+.note.preview span { color: var(--faint); }
+.add { justify-self: start; border: 1px dashed var(--rule-strong); background: none; color: var(--link); font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 10px; cursor: pointer; min-height: 40px; }
+.add:hover { border-color: var(--link); background: var(--brand-soft); }
+.period-row { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px; align-items: center; }
+.period-row label { font-weight: 600; font-size: 14px; }
+.period-row input { font: inherit; font-size: 15px; color: var(--ink); background: var(--canvas); border: 1px solid var(--rule-strong); border-radius: 10px; padding: 9px 12px; min-height: 42px; width: 100%; }
+.period-row input:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+.goal { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (max-width: 820px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  nav.index { display: none; }
+  .pick { display: block; }
+  .pick select { width: 100%; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); min-height: 46px; }
+  .sheet { padding: 18px 16px; }
+  .period-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .tabs { width: 100%; flex-wrap: nowrap; }
+  .tab { flex: 1; padding-inline: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) { .navbtn, .chip, .add, .tab { transition: background-color .12s, border-color .12s; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M22.5 11.2a8 8 0 1 0 0 11.6" fill="none" stroke="var(--on-brand)" stroke-width="3.2" stroke-linecap="round"/><circle cx="23.6" cy="17" r="2.1" fill="var(--mark)"/></svg>
+    <div class="titles">
+      <h1>Clario Wording Studio</h1>
+      <p>Teach Clario how your customers ask, and how it should answer.</p>
+    </div>
+    <span class="status" id="status" role="status">Connecting…</span>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <div class="rules">
+    <div class="rule"><b>Write the way customers talk</b>Short, everyday, the way they'd type it on their phone. Several different ways for each question.</div>
+    <div class="rule"><b>Never type an amount or number</b>Tap a figure chip instead. Clario fills in the real figure from the business's records.</div>
+    <div class="rule"><b>Staff refusals give nothing away</b>When a staff member can't see a figure, the answer says so politely, with no hint of the amount.</div>
+  </div>
+
+  <div class="pick"><label for="pick" class="group-label">Question type</label><select id="pick"></select></div>
+
+  <div class="layout">
+    <nav class="index" id="index" aria-label="Question types"></nav>
+    <main class="sheet" id="sheet" aria-live="polite"></main>
+  </div>
+</div>
+
+<script>
+// ---------------------------------------------------------------------------
+// What Clario can answer. Mirrors ai/generator/intents.mjs; the ids, cases and
+// figure names must stay identical (a check in the repo compares them).
+const FIG = {
+  profit: ['profit', '₦45,200'], change: ['how much more or less', '₦8,100'], sales: ['total sales', '₦182,000'],
+  expenses: ['total expenses', '₦12,500'], loss: ['size of the loss', '₦6,300'],
+  top_category: ['biggest spending', 'Transport'], top_spent: ['spent on it', '₦7,800'],
+  top_product: ['product', 'Ankara fabric (6 yards)'], top_sales: ['money it brought in', '₦96,000'],
+  top_quantity: ['how many sold', '8'], top_profit: ['its profit', '₦31,000'],
+  product: ['product', 'Phone case'], stock: ['how many left', '12'], days: ['days until it runs out', '4'],
+  price: ['selling price', '₦2,500'], cost: ['buying cost', '₦1,400'], profit_each: ['profit on each', '₦1,100'],
+  count: ['how many', '5'], total: ['total owed', '₦64,000'], first_name: ['name', 'Mama Tunde'],
+  first_owes: ['amount they owe', '₦18,000'], first_due: ['due date', '2026-10-09'],
+  taken_out: ['amount taken out', '₦30,000'], best_day: ['date', '2026-10-08'], best_profit: ['profit that day', '₦21,400'],
+  period: ['the period, in your words', null],
+};
+const REFUSE = 'A staff member asked, and their role can’t see this. Say so politely without hinting at any figure.';
+const INTENTS = [
+  { id: 'restock', stage: 5, group: 'Stock', title: 'What should I restock?', about: 'Which product will run out first, based on how fast things sell.', slots: [], cases: [
+    ['urgent', 'Something will run out', 'Name the product that runs out first, how many are left, and roughly how many days it will last.', ['product', 'stock', 'days']],
+    ['at_alert', 'At its low-stock alert', 'A product is at its alert level but isn’t selling fast.', ['product', 'stock']],
+    ['nothing_needed', 'Nothing needed', 'Nothing is running low or selling fast.', []],
+    ['not_allowed', 'Staff can’t see this', REFUSE, []]] },
+  { id: 'product_stock', stage: 5, group: 'Stock', title: 'How many are left?', about: 'Stock left and selling price for one product the customer names.', slots: ['product'], cases: [
+    ['found', 'Found it', 'The product exists and its stock is counted.', ['product', 'stock', 'price']],
+    ['not_counted', 'Stock not counted', 'The product exists, but its stock isn’t tracked (for example a service).', ['product', 'price']],
+    ['not_found', 'No such product', 'No product matches the name they typed.', []]] },
+  { id: 'product_margin', stage: 5, group: 'Stock', title: 'How much do I gain on one?', about: 'Profit on each item of one product the customer names.', slots: ['product'], cases: [
+    ['known', 'Cost is known', 'Give the selling price, the buying cost, and the profit on each.', ['product', 'price', 'cost', 'profit_each']],
+    ['cost_unknown', 'Cost not recorded', 'The buying cost was never entered, so the profit per item isn’t known. Suggest adding it.', ['product']],
+    ['not_allowed', 'Staff can’t see this', REFUSE, []],
+    ['not_found', 'No such product', 'No product matches the name they typed.', []]] },
+  { id: 'profit', stage: 6, group: 'Sales & profit', title: 'How much profit did I make?', about: 'Profit for today, this week or this month, compared with the same point last time.', slots: ['period'], cases: [
+    ['up', 'Profit is up', 'Profit is higher than at the same point in the previous period.', ['profit', 'change', 'sales', 'expenses']],
+    ['down', 'Profit is down', 'Profit is lower than at the same point in the previous period.', ['profit', 'change', 'sales', 'expenses']],
+    ['same', 'Exactly the same', 'Profit is exactly the same as last time.', ['profit', 'sales', 'expenses']],
+    ['loss', 'A loss', 'More went out on costs than came in as profit from sales.', ['loss', 'sales', 'expenses']],
+    ['nothing_yet', 'Nothing yet', 'No sales or expenses recorded in this period yet.', []],
+    ['not_allowed', 'Staff can’t see this', REFUSE, []]] },
+  { id: 'sales', stage: 6, group: 'Sales & profit', title: 'How much did I sell?', about: 'Total money in from sales for a period.', slots: ['period'], cases: [
+    ['some', 'There were sales', 'Give the total sales.', ['sales']],
+    ['nothing_yet', 'No sales yet', 'Nothing sold in this period yet.', []],
+    ['not_allowed', 'Staff can’t see this', REFUSE, []]] },
+  { id: 'best_seller', stage: 6, group: 'Sales & profit', title: 'What sells the most?', about: 'The product that brought in the most money in a period.', slots: ['period'], cases: [
+    ['some', 'Found the best seller', 'Name the product, the money it brought in and how many were sold.', ['top_product', 'top_sales', 'top_quantity']],
+    ['none', 'Nothing sold', 'Nothing was sold in this period.', []],
+    ['not_allowed', 'Staff can’t see this', REFUSE, []]] },
+  { id: 'most_profitable', stage: 6, group: 'Sales & profit', title: 'What makes the most profit?', about: 'The product that made the most profit in a period.', slots: ['period'], cases: [
+    ['some', 'Found it', 'Name the product and its profit.', ['top_product', 'top_profit']],
+    ['none', 'Nothing sold', 'Nothing was sold in this period (or no buying costs are known).', []],
+    ['not_allowed', 'Staff can’t see this', REFUSE, []]] },
+  { id: 'expenses', stage: 7, group: 'Expenses & withdrawals', title: 'How much did I spend?', about: 'Running costs for a period, and the biggest one.', slots: ['period'], cases: [
+    ['some', 'There were expenses', 'Give the total, and the biggest category with how much went on it.', ['expenses', 'top_category', 'top_spent']],
+    ['none', 'No expenses', 'Nothing spent in this period.', []],
+    ['not_allowed', 'Staff can’t see this', REFUSE, []]] },
+  { id: 'taken_out', stage: 7, group: 'Expenses & withdrawals', title: 'How much did I take out?', about: 'Money the owner took out of the business for personal use. It isn’t an expense and doesn’t lower profit.', slots: ['period'], cases: [
+    ['some', 'Money was taken out', 'Give the amount. It may help to remind them it doesn’t count as an expense.', ['taken_out']],
+    ['none', 'Nothing taken out', 'Nothing was taken out in this period.', []],
+    ['not_allowed', 'Staff can’t see this', REFUSE, []]] },
+  { id: 'who_owes', stage: 8, group: 'Debts', title: 'Who owes me?', about: 'Everyone who still owes the business money.', slots: [], cases: [
+    ['some', 'Several people owe', 'Say how many people owe and the total, then the one whose debt is due soonest.', ['count', 'total', 'first_name', 'first_owes']],
+    ['one', 'Only one person owes', 'Name them and what they owe.', ['first_name', 'first_owes']],
+    ['none', 'Nobody owes', 'Nobody owes the business anything.', []],
+    ['not_allowed', 'Staff can’t see this', REFUSE, []]] },
+  { id: 'overdue', stage: 8, group: 'Debts', title: 'Who is late paying?', about: 'Debts past their due date.', slots: [], cases: [
+    ['some', 'Some are overdue', 'Say how many, then the one overdue longest: name, amount and due date.', ['count', 'first_name', 'first_owes', 'first_due']],
+    ['none', 'None overdue', 'No debt is past its due date.', []],
+    ['not_allowed', 'Staff can’t see this', REFUSE, []]] },
+  { id: 'best_day', stage: 9, group: 'Trends', title: 'What was my best day?', about: 'The day with the most profit in the last 7 days.', slots: [], cases: [
+    ['some', 'Found the best day', 'Give the date and the profit that day.', ['best_day', 'best_profit']],
+    ['nothing_yet', 'No profit yet', 'No day in the last week made a profit.', []],
+    ['not_allowed', 'Staff can’t see this', REFUSE, []]] },
+];
+const PERIODS = [['today', 'Today'], ['week', 'This week'], ['month', 'This month']];
+const GOAL_Q = 5, GOAL_A = 3;
+
+// ---------------------------------------------------------------------------
+// State: one document per question type in "wording", plus "settings/periods".
+const state = { docs: {}, periods: { today: '', week: '', month: '' }, current: 'periods', tab: 'today', canWrite: true };
+const dirty = new Set();
+const blank = (it) => ({
+  questions: it.slots.includes('period') ? { today: [], week: [], month: [] } : [],
+  answers: Object.fromEntries(it.cases.map(([k]) => [k, []])),
+});
+for (const it of INTENTS) state.docs[it.id] = blank(it);
+const byId = Object.fromEntries(INTENTS.map((i) => [i.id, i]));
+
+// Same checks the training kit runs (ai/generator/build-dataset.mjs).
+const PH = /\{([a-z_]+)\}/g;
+const FORBIDDEN = /[0-9₦$£€₵]|GH₵|KSh/;
+function problems(text, allowed, mustHave) {
+  if (!text.trim()) return [];
+  const out = [];
+  if (FORBIDDEN.test(text.replace(PH, ''))) out.push('Remove the number or money sign. Tap a figure chip instead, so Clario always quotes real amounts.');
+  const unknown = [...text.matchAll(PH)].map((m) => m[1]).filter((p) => !allowed.includes(p));
+  if (unknown.length) out.push(allowed.length ? `{${unknown[0]}} can’t be used here. Use the chips below.` : `{${unknown[0]}} can’t be used in a question. Write it the way the customer would.`);
+  if (/[{}]/.test(text.replace(PH, ''))) out.push('A curly bracket is left over. Figures look like {profit}.');
+  if (mustHave && !text.includes(`{${mustHave}}`)) out.push(`Add {${mustHave}} where the product’s name goes.`);
+  return out;
+}
+function preview(text) {
+  return text.replace(PH, (m, k) => (k === 'period' ? state.periods[state.tab] || '[your period words]' : FIG[k]?.[1] ?? m));
+}
+const filled = (list) => list.filter((t) => t.trim()).length;
+
+function progress(it) {
+  const d = state.docs[it.id];
+  const parts = it.slots.includes('period') ? PERIODS.map(([p]) => d.questions[p] ?? []) : [d.questions];
+  const groups = [...parts, ...it.cases.map(([k]) => d.answers[k] ?? [])];
+  return { done: groups.filter((g) => filled(g) > 0).length, of: groups.length };
+}
+
+// ---------------------------------------------------------------------------
+// Saving: each document waits a moment after typing, then writes once.
+let db = null;
+const timers = {};
+const chains = {};
+const statusEl = document.getElementById('status');
+function setStatus(text, kind) { statusEl.textContent = text; statusEl.dataset.kind = kind || ''; }
+function scheduleSave(key) {
+  if (!db || !state.canWrite) return;
+  dirty.add(key);
+  setStatus('Saving…');
+  clearTimeout(timers[key]);
+  timers[key] = setTimeout(() => {
+    const body = key === 'periods' ? { ...state.periods } : JSON.parse(JSON.stringify(state.docs[key]));
+    body.updated_at = new Date().toISOString();
+    const ref = key === 'periods' ? db.doc('settings/periods') : db.doc('wording/' + key);
+    chains[key] = (chains[key] || Promise.resolve()).then(() => ref.set(body)).then(() => {
+      dirty.delete(key);
+      if (!dirty.size) setStatus('All changes saved', 'ok');
+    }).catch((e) => {
+      if (e && e.code === 'invalid_argument') { state.canWrite = false; showBanner('You can read this page but not change it. Ask the owner for edit access.'); }
+      setStatus(e && e.code === 'quota_exceeded' ? 'Not saved: storage is full' : 'Not saved. Check your connection and keep typing to retry.', 'bad');
+    });
+  }, 700);
+}
+function showBanner(text) { const b = document.getElementById('banner'); b.textContent = text; b.hidden = false; }
+
+// ---------------------------------------------------------------------------
+// Rendering
+const el = (tag, props = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null) n.append(c);
+  return n;
+};
+
+function renderIndex() {
+  const nav = document.getElementById('index');
+  const pick = document.getElementById('pick');
+  nav.replaceChildren();
+  pick.replaceChildren();
+  const pDone = PERIODS.filter(([p]) => state.periods[p].trim()).length;
+  nav.append(el('div', { class: 'group-label' }, 'Start here'), navBtn('periods', 'Your words for periods', `${pDone}/3`, pDone === 3));
+  pick.append(el('option', { value: 'periods' }, `Your words for periods (${pDone}/3)`));
+  let group = '';
+  let og;
+  for (const it of INTENTS) {
+    if (it.group !== group) {
+      group = it.group;
+      nav.append(el('div', { class: 'group-label' }, `${group} · stage ${it.stage}`));
+      og = el('optgroup', { label: group });
+      pick.append(og);
+    }
+    const p = progress(it);
+    nav.append(navBtn(it.id, it.title, `${p.done}/${p.of}`, p.done === p.of));
+    og.append(el('option', { value: it.id }, `${it.title} (${p.done}/${p.of})`));
+  }
+  pick.value = state.current;
+}
+function navBtn(id, name, count, done) {
+  return el('button', { class: 'navbtn', type: 'button', 'aria-current': state.current === id ? 'true' : 'false', onclick: () => open(id) },
+    el('span', { class: 'name' }, name), el('span', { class: 'count' + (done ? ' done' : '') }, count));
+}
+function refreshCounts() {
+  // Update the counters without rebuilding inputs that may have focus.
+  const focus = document.activeElement;
+  if (focus && focus.id === 'pick') return;
+  renderIndex();
+}
+function open(id) {
+  state.current = id;
+  renderIndex();
+  renderSheet();
+  try { localStorage.setItem('clario-wording-current', id); } catch {}
+}
+
+function autosize(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+
+// A list of editable lines (questions or answers) with chips that insert figures.
+function lineList(list, allowed, mustHave, saveKey, chipsFor, goal, target) {
+  const recount = () => { if (goal) goal.textContent = `${filled(list)}/${target}`; };
+  const box = el('div', { class: 'lines' });
+  let last = null;
+  const draw = () => {
+    box.replaceChildren();
+    if (!list.length) list.push('');
+    list.forEach((text, i) => {
+      const t = el('textarea', { rows: 1, id: `${saveKey}-${chipsFor}-${i}`, 'aria-label': `Line ${i + 1}`, placeholder: 'Type here…' });
+      t.value = text;
+      if (!state.canWrite) t.readOnly = true;
+      const notes = el('div', { class: 'note' });
+      const check = () => {
+        const errs = problems(t.value, allowed, mustHave);
+        t.setAttribute('aria-invalid', errs.length ? 'true' : 'false');
+        notes.className = 'note ' + (errs.length ? 'err' : 'preview');
+        notes.replaceChildren();
+        if (errs.length) notes.textContent = errs[0];
+        else if (/\{[a-z_]+\}/.test(t.value)) notes.append(el('span', {}, 'Preview with example figures: '), preview(t.value));
+      };
+      t.addEventListener('input', () => { list[i] = t.value; autosize(t); check(); recount(); scheduleSave(saveKey); refreshCounts(); });
+      t.addEventListener('focus', () => { last = t; });
+      const rm = el('button', { class: 'remove', type: 'button', 'aria-label': 'Remove this line', title: 'Remove', onclick: () => { list.splice(i, 1); draw(); recount(); scheduleSave(saveKey); refreshCounts(); } }, '×');
+      box.append(el('div', { class: 'line' }, t, state.canWrite ? rm : el('span'), notes));
+      requestAnimationFrame(() => autosize(t));
+      check();
+      if (!last) last = t;
+    });
+  };
+  draw();
+  const add = el('button', { class: 'add', type: 'button', onclick: () => { list.push(''); draw(); const ts = box.querySelectorAll('textarea'); ts[ts.length - 1].focus(); } }, '+ Add another way');
+  const chips = allowed.length ? el('div', { class: 'chips' }, el('span', { class: 'label' }, 'Tap to insert:'),
+    allowed.map((k) => el('button', { class: 'chip', type: 'button', onmousedown: (e) => e.preventDefault(), onclick: () => insert(k) },
+      `{${k}}`, el('small', {}, FIG[k][0])))) : null;
+  function insert(k) {
+    const t = last && box.contains(last) ? last : box.querySelector('textarea');
+    if (!t || t.readOnly) return;
+    const s = t.selectionStart ?? t.value.length, e = t.selectionEnd ?? t.value.length;
+    t.value = t.value.slice(0, s) + `{${k}}` + t.value.slice(e);
+    t.focus();
+    t.selectionStart = t.selectionEnd = s + k.length + 2;
+    t.dispatchEvent(new Event('input'));
+  }
+  return el('div', { class: 'lines' }, chips, box, state.canWrite ? add : null);
+}
+
+function renderSheet() {
+  const sheet = document.getElementById('sheet');
+  sheet.replaceChildren();
+  if (state.current === 'periods') return renderPeriods(sheet);
+  const it = byId[state.current];
+  const d = state.docs[it.id];
+  const hasPeriod = it.slots.includes('period');
+  sheet.append(el('div', {}, el('span', { class: 'stage' }, `${it.group} · stage ${it.stage}`), el('h2', {}, it.title), el('p', { class: 'lede' }, it.about)));
+
+  // Questions
+  const qs = el('section', { class: 'block' }, el('h3', {}, 'How customers ask'));
+  if (hasPeriod) {
+    qs.append(el('p', { class: 'hint' }, `Write each question for the period it asks about. Aim for at least ${GOAL_Q} different ways each.`));
+    const goals = {};
+    const tabs = el('div', { class: 'tabs', role: 'tablist' }, PERIODS.map(([p, label]) =>
+      el('button', { class: 'tab', role: 'tab', type: 'button', 'aria-selected': state.tab === p ? 'true' : 'false', onclick: () => { state.tab = p; renderSheet(); } },
+        `${label} `, (goals[p] = el('span', { class: 'goal' }, `${filled(d.questions[p])}/${GOAL_Q}`)))));
+    qs.append(tabs, lineList(d.questions[state.tab], [], null, it.id, 'q-' + state.tab, goals[state.tab], GOAL_Q));
+  } else if (it.slots.includes('product')) {
+    qs.append(el('p', { class: 'hint' }, `Put {product} where the customer types the product’s name. Aim for at least ${GOAL_Q} different ways.`));
+    const goal = el('span', { class: 'goal' }, `${filled(d.questions)}/${GOAL_Q}`);
+    qs.append(el('p', { class: 'hint' }, 'Written so far: ', goal), lineList(d.questions, ['product'], 'product', it.id, 'q', goal, GOAL_Q));
+  } else {
+    qs.append(el('p', { class: 'hint' }, `Aim for at least ${GOAL_Q} different ways to ask.`));
+    const goal = el('span', { class: 'goal' }, `${filled(d.questions)}/${GOAL_Q}`);
+    qs.append(el('p', { class: 'hint' }, 'Written so far: ', goal), lineList(d.questions, [], null, it.id, 'q', goal, GOAL_Q));
+  }
+  sheet.append(qs);
+
+  // Answers, one card per case
+  const as = el('section', { class: 'block' }, el('h3', {}, 'How Clario answers'),
+    el('p', { class: 'hint' }, `Clario picks the case that matches the real records. Aim for at least ${GOAL_A} answers per case.` +
+      (hasPeriod ? ' Use {period} instead of naming a period, so one answer works for today, this week and this month.' : '')));
+  for (const [key, name, when, figs] of it.cases) {
+    const allowed = [...figs, ...(hasPeriod ? ['period'] : [])];
+    const goal = el('span', { class: 'goal' }, `${filled(d.answers[key])}/${GOAL_A}`);
+    as.append(el('div', { class: 'case' + (key === 'not_allowed' ? ' locked' : '') },
+      el('div', { class: 'case-head' }, el('span', { class: 'case-name' }, name), goal, el('span', { class: 'case-when' }, when)),
+      lineList(d.answers[key], allowed, null, it.id, 'a-' + key, goal, GOAL_A)));
+  }
+  sheet.append(as);
+}
+
+function renderPeriods(sheet) {
+  sheet.append(el('div', {}, el('span', { class: 'stage' }, 'Start here'), el('h2', {}, 'Your words for periods'),
+    el('p', { class: 'lede' }, 'Answers use {period} so one answer works for any period. Write how Clario should say each one, as it would sit in a sentence.')));
+  const sec = el('section', { class: 'block' });
+  for (const [p, label] of PERIODS) {
+    const input = el('input', { id: 'period-' + p, type: 'text', value: state.periods[p], placeholder: 'Your words', autocomplete: 'off' });
+    if (!state.canWrite) input.readOnly = true;
+    const note = el('div', { class: 'note err' });
+    input.addEventListener('input', () => {
+      state.periods[p] = input.value;
+      note.textContent = FORBIDDEN.test(input.value) ? 'No numbers or money signs here.' : '';
+      scheduleSave('periods');
+      refreshCounts();
+    });
+    sec.append(el('div', { class: 'period-row' }, el('label', { for: 'period-' + p }, label), input), note);
+  }
+  sheet.append(sec);
+}
+
+// ---------------------------------------------------------------------------
+// Start: draw at once, then load saved wording and keep it live.
+try { const saved = localStorage.getItem('clario-wording-current'); if (saved && (saved === 'periods' || byId[saved])) state.current = saved; } catch {}
+renderIndex();
+renderSheet();
+
+(async () => {
+  if (!window.claude || !window.claude.use) { setStatus('Not saving', 'bad'); showBanner('Saving only works when this page is opened on claude.ai.'); return; }
+  const [dbNs, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+  db = dbNs;
+  if (!db) { setStatus('Not saving', 'bad'); showBanner('Saving isn’t available here. Open this page on claude.ai while signed in.'); return; }
+  if (user && (await user.can('data.write')) === false) { state.canWrite = false; showBanner('You can read this page but not change it.'); }
+  setStatus('Loading…');
+  const apply = (key, data) => {
+    if (dirty.has(key) || !data) return false;
+    if (key === 'periods') { for (const [p] of PERIODS) state.periods[p] = typeof data[p] === 'string' ? data[p] : ''; return true; }
+    const it = byId[key];
+    if (!it) return false;
+    const base = blank(it);
+    if (it.slots.includes('period')) for (const [p] of PERIODS) base.questions[p] = Array.isArray(data.questions?.[p]) ? [...data.questions[p]] : [];
+    else base.questions = Array.isArray(data.questions) ? [...data.questions] : [];
+    for (const [k] of it.cases) base.answers[k] = Array.isArray(data.answers?.[k]) ? [...data.answers[k]] : [];
+    state.docs[key] = base;
+    return true;
+  };
+  const redrawIfIdle = (keys) => {
+    renderIndex();
+    const inSheet = document.getElementById('sheet').contains(document.activeElement);
+    if (keys.includes(state.current) && !inSheet) renderSheet();
+  };
+  let first = true;
+  const done = () => { if (first) { first = false; setStatus('All changes saved', 'ok'); } };
+  db.collection('wording').onSnapshot((snap) => {
+    const keys = [];
+    for (const doc of snap.docs) if (!doc.metadata.hasPendingWrites && apply(doc.id, doc.data())) keys.push(doc.id);
+    redrawIfIdle(keys);
+    done();
+  }, () => { setStatus('Not connected', 'bad'); });
+  db.doc('settings/periods').onSnapshot((doc) => {
+    if (doc.exists && !doc.metadata.hasPendingWrites && apply('periods', doc.data())) redrawIfIdle(['periods']);
+    done();
+  }, () => {});
+})();
+</script>

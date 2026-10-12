@@ -1,6 +1,11 @@
 {
-  "_how_to": "Write how real customers ask each question and how Clario should answer. Use {placeholders} for figures and names; never type numbers or money. Each case lists what the answer must say.",
+  "_how_to": "Write how real customers ask each question and how Clario should answer. Use {placeholders} (including {period}, written once under \"periods\") for figures and names; never type numbers or money. Each case lists what the answer must say.",
   "system_prompt": "",
+  "periods": {
+    "today": "",
+    "week": "",
+    "month": ""
+  },
   "intents": {
     "profit": {
       "_about": "How much profit the business made in a period.",

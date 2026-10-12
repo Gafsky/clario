@@ -15,11 +15,11 @@ function testVoice() {
     intentsVoice[i.id] = {
       questions: i.slots.includes('period') ? { today: [q], week: [q], month: [q] } : [q],
       answers: Object.fromEntries(
-        Object.entries(i.variants).map(([k, d]) => [k, [`TEST ${k} ${[...placeholders(d)].map((p) => `{${p}}`).join(' ')}`.trim()]]),
+        Object.entries(i.variants).map(([k, d]) => [k, [`TEST ${k} ${[...placeholders(d), ...(i.slots.includes('period') ? ['period'] : [])].map((p) => `{${p}}`).join(' ')}`.trim()]]),
       ),
     };
   }
-  return { intents: intentsVoice };
+  return { periods: { today: 'TEST-today', week: 'TEST-week', month: 'TEST-month' }, intents: intentsVoice };
 }
 
 const NOW = '2026-10-12T15:00:00Z';
@@ -42,7 +42,9 @@ test('wording with numbers, money or unknown placeholders is rejected', () => {
   const errors = validateVoice({
     intents: {
       sales: { questions: { today: ['sales today?'] }, answers: { some: ['You sold ₦{sales}', 'About {sales}, up 5%', 'Sold {sales} to {customer}'] } },
-      profit: { answers: { maybe: ['x'] } },
+      profit: { answers: { maybe: ['x'], same: ['{profit} {period}'] } },
+      product_stock: { questions: ['how many left?'] },
+      restock: { answers: { urgent: ['{product} {period}'] } },
       nonsense: {},
     },
   });
@@ -51,6 +53,9 @@ test('wording with numbers, money or unknown placeholders is rejected', () => {
   assert.ok(errors.some((e) => e.includes('{customer}')));
   assert.ok(errors.some((e) => e.includes('profit.answers.maybe')));
   assert.ok(errors.some((e) => e.includes('nonsense')));
+  assert.ok(errors.some((e) => e.includes('product_stock.questions[0]') && e.includes('{product}')));
+  assert.ok(errors.some((e) => e.includes('restock.answers.urgent[0]') && e.includes('{period}')));
+  assert.ok(!errors.some((e) => e.includes('profit.answers.same')));
 });
 
 test('builds examples for every question type, as owner and as staff', () => {
@@ -65,6 +70,7 @@ test('builds examples for every question type, as owner and as staff', () => {
     assert.match(e.messages[1].content, /^TEST ask /);
     assert.ok(e.messages[2].tool_calls.length >= 1);
     assert.ok(!/\{[a-z_]+\}/.test(e.messages.at(-1).content), `unfilled placeholder in ${e.id}`);
+    if (e.intent === 'profit') assert.match(e.messages.at(-1).content, /TEST-(today|week|month)/);
   }
   assert.ok(examples.some((e) => e.split === 'eval') && examples.some((e) => e.split === 'train'));
 });
@@ -111,4 +117,38 @@ test('the scorer catches wrong tools, invented figures and leaks', () => {
   assert.equal(report.answers_with_invented_figures, 2);
   assert.equal(report.leaks, 1);
   assert.equal(report.tool_accuracy, 0.5);
+});
+
+test('the wording form offers exactly the question types, cases and figures the kit uses', () => {
+  const html = readFileSync(new URL('../voice/wording-form.html', import.meta.url), 'utf8');
+  const code = html.slice(html.indexOf('const FIG = '), html.indexOf('const PERIODS = '));
+  const { FIG, INTENTS } = new Function(`${code}; return { FIG, INTENTS };`)();
+  assert.deepEqual(INTENTS.map((i) => i.id).sort(), intents.map((i) => i.id).sort());
+  for (const form of INTENTS) {
+    const kit = intents.find((i) => i.id === form.id);
+    assert.deepEqual(form.slots, kit.slots, form.id);
+    assert.equal(form.stage, kit.stage, form.id);
+    assert.deepEqual(form.cases.map((c) => c[0]).sort(), Object.keys(kit.variants).sort(), form.id);
+    for (const [key, , , figs] of form.cases) {
+      assert.deepEqual([...figs].sort(), [...placeholders(kit.variants[key])].sort(), `${form.id}.${key}`);
+      for (const f of figs) assert.ok(FIG[f], `no label for {${f}}`);
+    }
+  }
+});
+
+test('wording saved from the form merges into voice.json, blanks dropped', async () => {
+  const { mergeWording } = await import('../voice/import.mjs');
+  const voice = JSON.parse(readFileSync(new URL('../voice/voice.json', import.meta.url), 'utf8'));
+  const merged = mergeWording(voice, {
+    profit: { questions: { today: ['  TEST q ', ''], week: [] }, answers: { up: ['TEST {profit} {period}', ' '] } },
+    who_owes: { questions: ['TEST who'], answers: {} },
+    nonsense: { questions: ['x'] },
+  }, { today: 'TEST-t', week: '', month: 'TEST-m' });
+  assert.deepEqual(merged.intents.profit.questions.today, ['TEST q']);
+  assert.deepEqual(merged.intents.profit.answers.up, ['TEST {profit} {period}']);
+  assert.deepEqual(merged.intents.who_owes.questions, ['TEST who']);
+  assert.equal(merged.periods.today, 'TEST-t');
+  assert.equal(merged.intents.nonsense, undefined);
+  assert.deepEqual(validateVoice(merged), []);
+  assert.ok(merged.intents.profit._about, 'descriptions kept');
 });
