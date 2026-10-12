@@ -8,6 +8,7 @@ import { QuickActions } from '@/features/home/QuickActions';
 import { useHomeData, type Period } from '@/features/home/useHomeData';
 import { formatTime } from '@/lib/dates';
 import { formatQuantity } from '@/lib/stock';
+import { dueState, dueText, toDay } from '@/lib/debts';
 import { entryKindLabel, entrySignedAmount, entryTitle, type EntryKind } from '@/lib/entries';
 import { initialsOf } from '@/lib/names';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -42,7 +43,7 @@ export default function Home() {
   const { session } = useAuth();
   const business = useCurrentBusiness();
   const [period, setPeriod] = useState<Period>('today');
-  const { status, data, refreshing, reload, refresh } = useHomeData(business.id, period, can(business, 'products.view'));
+  const { status, data, refreshing, reload, refresh } = useHomeData(business.id, period, can(business, 'products.view'), can(business, 'debts.view'));
   const currency = business.currencyCode;
 
   return (
@@ -94,7 +95,7 @@ export default function Home() {
             { key: 'sale', label: 'Sale', icon: Tag, onPress: () => router.push('/record') },
             { key: 'expense', label: 'Expense', icon: Receipt, onPress: () => router.push({ pathname: '/record', params: { kind: 'expense' } }) },
             { key: 'stock', label: 'Stock in', icon: Package, onPress: () => router.push('/stock-in') },
-            { key: 'debt', label: 'Debt', icon: User, onPress: () => router.push({ pathname: '/record', params: { kind: 'debt' } }) },
+            { key: 'debt', label: 'Debts', icon: User, onPress: () => router.push('/debts'), accessibilityLabel: 'See who owes you' },
           ]}
         />
 
@@ -123,12 +124,23 @@ export default function Home() {
           </Card>
         )}
 
-        {data && data.lowStock.length > 0 && (
-          <Card title="Needs attention" count={data.lowStock.length}>
+        {data && data.lowStock.length + data.dueDebts.length > 0 && (
+          <Card title="Needs attention" count={data.lowStock.length + data.dueDebts.length}>
+            {data.dueDebts.map((d, i) => (
+              <Row
+                key={d.id}
+                divider={i > 0}
+                leading={<Tile icon={User} tone={dueState(d.dueOn, toDay(new Date())) === 'overdue' ? 'loss' : 'warn'} />}
+                title={`${d.debtorName} owes you`}
+                detail={dueText(d.dueOn, toDay(new Date()))}
+                trailing={<Money minor={d.balance} currency={currency} />}
+                onPress={() => router.push({ pathname: '/debt/[id]', params: { id: d.id } })}
+              />
+            ))}
             {data.lowStock.map((p, i) => (
               <Row
                 key={p.id}
-                divider={i > 0}
+                divider={i + data.dueDebts.length > 0}
                 leading={<Tile icon={Warning} tone={p.stock <= 0 ? 'loss' : 'warn'} />}
                 title={p.stock <= 0 ? `${p.name} is out of stock` : `${p.name} is running low`}
                 detail={p.stock <= 0 ? 'Restock to keep selling it' : `${formatQuantity(p.stock)} left · you asked to be warned at ${formatQuantity(p.lowStockThreshold)}`}

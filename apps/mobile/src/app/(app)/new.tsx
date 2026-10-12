@@ -14,7 +14,7 @@ const options: Option[] = [
   { title: 'Stock in', detail: 'Products you bought to sell', icon: Package, href: '/stock-in', permission: 'purchases.record' },
   { title: 'Money taken out', detail: 'Money you took for yourself (not an expense)', icon: ArrowUpRight, href: { pathname: '/record', params: { kind: 'withdrawal' } }, permission: 'withdrawals.record' },
   { title: 'Loan or money received', detail: 'Money in that isn’t from sales', icon: Bank, href: { pathname: '/record', params: { kind: 'loan' } }, permission: 'financing.record' },
-  { title: 'Debt', detail: 'Someone owes you (coming soon)', icon: HandCoins, href: { pathname: '/record', params: { kind: 'debt' } }, permission: 'debts.record' },
+  { title: 'Debt', detail: 'Someone took goods or money and will pay later', icon: HandCoins, href: { pathname: '/record', params: { kind: 'debt' } }, permission: 'debts.record' },
 ];
 
 // The green + : everything you can record, in one place. Only shows what your

@@ -83,6 +83,14 @@ The app never writes tables directly. Hiding a button is never the only protecti
 - Entries can be dated today or yesterday for things recorded late.
 - Home shows withdrawals and money received in an “Outside your profit” card.
 
+## Debts (Stage 8)
+
+- Debts are money owed to the business. A debt needs only a name and an amount; reason, due date and notes are optional.
+- Sales on credit: `record_credit_sale` records the sale (full amount is revenue that day) and a debt for the unpaid part in one transaction. Repayments are `debt_payment` entries: cash in, never a second sale.
+- The amount of a debt can't be edited; it can be written off (owner/manager, with a reason) and a new one recorded. Payments already received still count.
+- "Overdue" is worked out on the phone from the due date, using the phone's calendar.
+- Reminders use the phone's share menu (WhatsApp, SMS…) with a ready-written message; automatic reminders come with notifications (Stage 14).
+
 ## Offline
 
 Not implemented yet, by design. The ledger is already shaped for it (client-generated IDs, idempotent

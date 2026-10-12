@@ -4,6 +4,7 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
 import { can, useCurrentBusiness } from '@/business/BusinessProvider';
 import { newId } from '@/features/products/api';
+import { debtForSale, type Debt } from '@/features/debts/api';
 import { correctEntry, getEntry, SalesError, type EntryDetail } from '@/features/sales/api';
 import { formatWhen } from '@/lib/dates';
 import { entryKindLabel, expenseLabel } from '@/lib/entries';
@@ -55,17 +56,23 @@ const recordPermission: Record<string, string> = {
 
 export default function EntryScreen() {
   const { id, saved } = useLocalSearchParams<{ id: string; saved?: string }>();
-  const { status, data, error, reload, refreshing, refresh } = useLoader(() => getEntry(id), [id]);
+  const business = useCurrentBusiness();
+  const { status, data, error, reload, refreshing, refresh } = useLoader(async () => {
+    const entry = await getEntry(id);
+    // A sale on credit has a debt for the unpaid part.
+    const debt = entry && entry.kind === 'sale' && !entry.reversesEntryId && can(business, 'debts.view') ? await debtForSale(id) : null;
+    return entry ? { entry, debt } : null;
+  }, [id]);
   const fromSale = saved === '1';
   const header = <ScreenHeader kind={fromSale ? 'close' : 'back'} onLeave={fromSale ? () => router.dismissAll() : undefined} />;
 
   if (status === 'loading') return <Screen header={header}><ActivityIndicator style={styles.loading} /></Screen>;
   if (status === 'error') return <Screen header={header}><StateView icon={WifiSlash} tone="error" title="Couldn’t load this entry" body={error ?? undefined} action={{ label: 'Try again', onPress: reload }} /></Screen>;
   if (!data) return <Screen header={header}><StateView icon={Receipt} title="Not found" body="It may belong to someone else’s sales, which your role can’t see." /></Screen>;
-  return <EntryView entry={data} header={header} fromSale={fromSale} reload={reload} refreshing={refreshing} refresh={refresh} />;
+  return <EntryView entry={data.entry} debt={data.debt} header={header} fromSale={fromSale} reload={reload} refreshing={refreshing} refresh={refresh} />;
 }
 
-function EntryView({ entry, header, fromSale, reload, refreshing, refresh }: { entry: EntryDetail; header: React.ReactNode; fromSale: boolean; reload: () => void; refreshing: boolean; refresh: () => void }) {
+function EntryView({ entry, debt, header, fromSale, reload, refreshing, refresh }: { entry: EntryDetail; debt: Debt | null; header: React.ReactNode; fromSale: boolean; reload: () => void; refreshing: boolean; refresh: () => void }) {
   const business = useCurrentBusiness();
   const { session } = useAuth();
   const currency = business.currencyCode;
@@ -124,6 +131,15 @@ function EntryView({ entry, header, fromSale, reload, refreshing, refresh }: { e
     >
       <View style={styles.stack}>
         {fromSale && <Notice tone="success" title={savedTitle[entry.kind] ?? 'Saved'}>{savedBody(entry.kind, showCosts)}</Notice>}
+        {debt && (
+          <Card title="On credit">
+            <Row
+              title={debt.status === 'settled' ? `${debt.debtorName} has paid it all` : `${debt.debtorName} owes ${formatMoney(debt.balance, currency)}`}
+              detail={debt.status === 'open' ? `Paid ${formatMoney(entry.amount - debt.amount + debt.paid, currency)} so far` : undefined}
+              onPress={() => router.push({ pathname: '/debt/[id]', params: { id: debt.id } })}
+            />
+          </Card>
+        )}
         {entry.correction && (
           <Notice tone="warning" title="This was corrected">
             {`Cancelled out by ${by(entry.correction.recordedByName, entry.correction.recordedBy)} (${formatWhen(new Date(entry.correction.recordedAt))})${entry.correction.reason ? `: “${entry.correction.reason}”` : ''}. It no longer counts in your figures.`}

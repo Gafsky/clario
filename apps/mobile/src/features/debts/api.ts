@@ -1,4 +1,5 @@
 import { allocateTotal, type CartLine } from '@/lib/cart';
+import { addDays, toDay } from '@/lib/debts';
 import { UserFacingError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 
@@ -86,6 +87,22 @@ export async function listDebts(businessId: string): Promise<Debt[]> {
     .limit(300)
     .returns<DebtRow[]>();
   if (error) fail('list', error);
+  return data.map(toDebt);
+}
+
+// Open debts that are overdue or due in the next 3 days (phone's calendar).
+export async function dueDebts(businessId: string, limit = 3): Promise<Debt[]> {
+  const soon = addDays(toDay(new Date()), 3);
+  const { data, error } = await supabase
+    .from('debt_balances')
+    .select(columns)
+    .eq('business_id', businessId)
+    .eq('status', 'open')
+    .lte('due_on', soon)
+    .order('due_on')
+    .limit(limit)
+    .returns<DebtRow[]>();
+  if (error) fail('due', error);
   return data.map(toDebt);
 }
 

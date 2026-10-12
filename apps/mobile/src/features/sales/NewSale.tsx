@@ -3,17 +3,21 @@ import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } f
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { can, useCurrentBusiness } from '@/business/BusinessProvider';
+import { recordCreditSale } from '@/features/debts/api';
+import { DueChoice } from '@/features/debts/DueChoice';
 import { listProducts, newId, type Product } from '@/features/products/api';
 import { StockBadge } from '@/features/products/StockBadge';
+import { addDays, toDay } from '@/lib/debts';
+import { UserFacingError } from '@/lib/errors';
 import { addToCart, listTotal, overStock, saleProfit, setQuantity, type CartLine } from '@/lib/cart';
 import { applyAmountKey, currencies, formatMoney, formatMoneyInputAsTyped, parseMoneyInput, type CurrencyCode } from '@/lib/money';
 import { formatQuantity } from '@/lib/stock';
 import { useLoader } from '@/lib/useLoader';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
-import { Button, Card, Field, Keypad, Notice, Row, Screen, ScreenHeader, SearchField, StateView, Stepper, Text, Tile } from '@/ui';
+import { Button, Card, Field, Keypad, Notice, Row, Screen, ScreenHeader, SearchField, Segmented, StateView, Stepper, Text, Tile } from '@/ui';
 import { LockSimple, Package, Tag, WifiSlash } from '@/ui/icons';
-import { recordSale, SalesError } from './api';
+import { recordSale } from './api';
 
 const toRaw = (minor: number, code: CurrencyCode) => formatMoney(minor, code, { symbol: false }).replace(/,/g, '');
 
@@ -136,17 +140,35 @@ function Review({ cart, setCart, onBack }: { cart: CartLine[]; setCart: (c: Cart
   const compact = useWindowDimensions().height < 700;
   const currency = business.currencyCode;
   const canSeeProfit = can(business, 'finance.view_profit') && can(business, 'products.view_cost');
-  const entryId = useRef(newId()).current; // one id per sale: retries can't record it twice
+  const canGiveCredit = can(business, 'debts.record');
+  // One id per sale (and per debt): retries can't record either twice.
+  const entryId = useRef(newId()).current;
+  const debtId = useRef(newId()).current;
   const usual = listTotal(cart);
   const [raw, setRaw] = useState(toRaw(usual, currency));
   const [edited, setEdited] = useState(false);
+  const [payment, setPayment] = useState<'full' | 'credit'>('full');
+  const [paidRaw, setPaidRaw] = useState('');
+  const [active, setActive] = useState<'total' | 'paid'>('total');
   const [customer, setCustomer] = useState('');
+  const [dueOn, setDueOn] = useState<string | null>(addDays(toDay(new Date()), 7));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const amount = parseMoneyInput(raw, currency);
+  const paidNow = paidRaw ? (parseMoneyInput(paidRaw, currency) ?? 0) : 0;
+  const owes = amount != null ? amount - paidNow : null;
+  const credit = payment === 'credit';
   const result = amount != null ? saleProfit(cart, amount) : null;
   const short = overStock(cart);
+
+  const missing = !amount
+    ? 'Enter the sale total'
+    : credit && owes != null && owes <= 0
+      ? 'They paid everything: choose “Paid in full”'
+      : credit && !customer.trim()
+        ? 'Say who owes the money'
+        : null;
 
   const changeQty = (productId: string, q: number) => {
     const next = setQuantity(cart, productId, q);
@@ -161,17 +183,42 @@ function Review({ cart, setCart, onBack }: { cart: CartLine[]; setCart: (c: Cart
   };
 
   const save = async () => {
-    if (!amount) return;
+    if (missing) return;
     setSaving(true);
     setError(null);
     try {
-      await recordSale(business.id, entryId, cart, amount, customer.trim() || null);
+      if (credit) {
+        await recordCreditSale({ businessId: business.id, saleId: entryId, debtId, lines: cart, total: amount!, paidNow, debtorName: customer.trim(), dueOn });
+      } else {
+        await recordSale(business.id, entryId, cart, amount!, customer.trim() || null);
+      }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       router.replace({ pathname: '/entry/[id]', params: { id: entryId, saved: '1' } });
     } catch (e) {
-      setError(e instanceof SalesError ? e.message : 'Couldn’t record the sale. Please try again.');
+      setError(e instanceof UserFacingError ? e.message : 'Couldn’t record the sale. Please try again.');
       setSaving(false);
     }
+  };
+
+  const figureBox = (which: 'total' | 'paid', label: string, value: string) => {
+    const on = active === which;
+    return (
+      <Pressable
+        onPress={() => setActive(which)}
+        accessibilityRole="button"
+        accessibilityState={{ selected: on }}
+        accessibilityLabel={`${label}: ${currencies[currency].symbol}${value || '0'}. ${on ? 'Typing here' : 'Tap to type here'}`}
+        style={[styles.figureBox, { borderColor: on ? colors.brand : colors.rule, backgroundColor: colors.surface }]}
+      >
+        <Text variant="label" tone={on ? 'brand' : 'muted'}>
+          {label}
+        </Text>
+        <Text variant="figureLarge" tone={value ? 'ink' : 'faint'} numberOfLines={1} adjustsFontSizeToFit>
+          {currencies[currency].symbol}
+          {value ? formatMoneyInputAsTyped(value, currency) : '0'}
+        </Text>
+      </Pressable>
+    );
   };
 
   return (
@@ -184,11 +231,22 @@ function Review({ cart, setCart, onBack }: { cart: CartLine[]; setCart: (c: Cart
             compact={compact}
             extraKey={currencies[currency].wholeUnitPrices ? '00' : '.'}
             onKey={(key) => {
-              setEdited(true);
-              setRaw((r) => applyAmountKey(r, key, currency));
+              if (credit && active === 'paid') {
+                setPaidRaw((r) => applyAmountKey(r, key, currency));
+              } else {
+                setEdited(true);
+                setRaw((r) => applyAmountKey(r, key, currency));
+              }
             }}
           />
-          <Button label={amount ? `Record sale · ${formatMoney(amount, currency)}` : 'Enter what the customer paid'} size="large" fill disabled={!amount} loading={saving} onPress={save} />
+          <Button
+            label={missing ?? (credit ? `Record sale · ${formatMoney(owes!, currency)} owed` : `Record sale · ${formatMoney(amount!, currency)}`)}
+            size="large"
+            fill
+            disabled={!!missing}
+            loading={saving}
+            onPress={save}
+          />
         </View>
       }
     >
@@ -210,41 +268,89 @@ function Review({ cart, setCart, onBack }: { cart: CartLine[]; setCart: (c: Cart
         </Card>
 
         {short.length > 0 && (
-          <Notice tone="warning" title={
+          <Notice
+            tone="warning"
+            title={
               short.length > 1
                 ? 'Some items are more than Clario has in stock'
                 : short[0].stock <= 0
                   ? `${short[0].name} is out of stock in Clario`
                   : `Clario only has ${formatQuantity(short[0].stock)} of ${short[0].name} in stock`
-            }>
+            }
+          >
             You can still record it. Stock will show below zero until you record the stock you bought or correct the count.
           </Notice>
         )}
 
-        <View style={styles.amount} accessible accessibilityLiveRegion="polite" accessibilityLabel={`Amount received: ${amount ? formatMoney(amount, currency) : 'none yet'}`}>
-          <Text variant="label" tone="muted">
-            Amount received
-          </Text>
-          <Text variant={compact ? 'figureHero' : 'figureEntry'} tone={amount ? 'ink' : 'faint'} numberOfLines={1} adjustsFontSizeToFit>
-            {currencies[currency].symbol}
-            {raw ? formatMoneyInputAsTyped(raw, currency) : '0'}
-          </Text>
-          {canSeeProfit && result && amount ? (
-            <View style={[styles.pill, { backgroundColor: result.profit >= 0 ? colors.gainSoft : colors.lossSoft }]}>
-              <Text variant="labelStrong" tone={result.profit >= 0 ? 'gain' : 'loss'}>
-                {result.profit > 0 ? `${formatMoney(result.profit, currency)} profit` : result.profit < 0 ? `${formatMoney(-result.profit, currency)} loss` : 'No profit, no loss'}
-                {result.itemsWithoutCost > 0 ? ' · some costs unknown' : ''}
-              </Text>
-            </View>
-          ) : null}
-          {amount != null && edited && amount !== usual && (
-            <Text variant="caption" tone="muted">
-              {amount < usual ? `${formatMoney(usual - amount, currency)} below` : `${formatMoney(amount - usual, currency)} above`} your usual prices ({formatMoney(usual, currency)})
-            </Text>
-          )}
-        </View>
+        {canGiveCredit && (
+          <Segmented
+            options={[
+              { value: 'full', label: 'Paid in full' },
+              { value: 'credit', label: 'Owes some or all' },
+            ]}
+            value={payment}
+            onChange={(p) => {
+              setPayment(p);
+              setActive(p === 'credit' ? 'paid' : 'total');
+            }}
+            accessibilityLabel="How did they pay?"
+          />
+        )}
 
-        <Field label="Customer (optional)" placeholder="e.g. Mama Tunde" value={customer} onChangeText={setCustomer} autoCapitalize="words" maxLength={120} returnKeyType="done" />
+        {credit ? (
+          <View style={styles.creditBlock} accessibilityLiveRegion="polite">
+            <View style={styles.figures}>
+              {figureBox('total', 'Sale total', raw)}
+              {figureBox('paid', 'Paid now', paidRaw)}
+            </View>
+            {owes != null && owes > 0 && (
+              <View style={[styles.pill, styles.center, { backgroundColor: colors.warnSoft }]}>
+                <Text variant="labelStrong" tone="warn">
+                  {formatMoney(owes, currency)} will be owed
+                </Text>
+              </View>
+            )}
+          </View>
+        ) : (
+          <View style={styles.amount} accessible accessibilityLiveRegion="polite" accessibilityLabel={`Amount received: ${amount ? formatMoney(amount, currency) : 'none yet'}`}>
+            <Text variant="label" tone="muted">
+              Amount received
+            </Text>
+            <Text variant={compact ? 'figureHero' : 'figureEntry'} tone={amount ? 'ink' : 'faint'} numberOfLines={1} adjustsFontSizeToFit>
+              {currencies[currency].symbol}
+              {raw ? formatMoneyInputAsTyped(raw, currency) : '0'}
+            </Text>
+          </View>
+        )}
+
+        {(canSeeProfit && result && amount) || (amount != null && edited && amount !== usual) ? (
+          <View style={styles.center}>
+            {canSeeProfit && result && amount ? (
+              <View style={[styles.pill, { backgroundColor: result.profit >= 0 ? colors.gainSoft : colors.lossSoft }]}>
+                <Text variant="labelStrong" tone={result.profit >= 0 ? 'gain' : 'loss'}>
+                  {result.profit > 0 ? `${formatMoney(result.profit, currency)} profit` : result.profit < 0 ? `${formatMoney(-result.profit, currency)} loss` : 'No profit, no loss'}
+                  {result.itemsWithoutCost > 0 ? ' · some costs unknown' : ''}
+                </Text>
+              </View>
+            ) : null}
+            {amount != null && edited && amount !== usual && (
+              <Text variant="caption" tone="muted">
+                {amount < usual ? `${formatMoney(usual - amount, currency)} below` : `${formatMoney(amount - usual, currency)} above`} your usual prices ({formatMoney(usual, currency)})
+              </Text>
+            )}
+          </View>
+        ) : null}
+
+        <Field
+          label={credit ? 'Who owes it?' : 'Customer (optional)'}
+          placeholder="e.g. Mama Tunde"
+          value={customer}
+          onChangeText={setCustomer}
+          autoCapitalize="words"
+          maxLength={120}
+          returnKeyType="done"
+        />
+        {credit && <DueChoice value={dueOn} onChange={setDueOn} />}
       </View>
     </Screen>
   );
@@ -260,4 +366,8 @@ const styles = StyleSheet.create({
   amount: { alignItems: 'center', gap: space[2], marginVertical: space[2] },
   pill: { borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: space[1] },
   footer: { gap: space[2] },
+  center: { alignItems: 'center', gap: space[2] },
+  creditBlock: { gap: space[3] },
+  figures: { flexDirection: 'row', gap: space[3] },
+  figureBox: { flex: 1, borderWidth: 1.5, borderRadius: radius.button, padding: space[3], gap: space[1] },
 });

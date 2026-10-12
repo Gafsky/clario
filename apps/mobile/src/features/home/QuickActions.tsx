@@ -5,7 +5,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Icon, Text } from '@/ui';
 
-export type QuickAction = { key: string; label: string; icon: ComponentType<IconProps>; onPress: () => void };
+export type QuickAction = { key: string; label: string; icon: ComponentType<IconProps>; onPress: () => void; accessibilityLabel?: string };
 
 // The four most common things to record, one tap each.
 export function QuickActions({ actions }: { actions: QuickAction[] }) {
@@ -17,7 +17,7 @@ export function QuickActions({ actions }: { actions: QuickAction[] }) {
           key={a.key}
           onPress={a.onPress}
           accessibilityRole="button"
-          accessibilityLabel={`Record ${a.label.toLowerCase()}`}
+          accessibilityLabel={a.accessibilityLabel ?? `Record ${a.label.toLowerCase()}`}
           style={({ pressed }) => [styles.action, pressed && { opacity: 0.7 }]}
         >
           <View style={[styles.tile, { backgroundColor: colors.brandSoft }]}>
