@@ -18,6 +18,14 @@ function need(cond, message) {
 
 const num = (v) => (v == null ? null : Number(v));
 
+// Dates written out ("14 Sept", "Tue 6 Oct") so the model copies them as-is.
+const isoDay = (v) => (v == null ? null : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10));
+const dayText = (v, weekday = false) => {
+  const iso = isoDay(v);
+  if (!iso) return null;
+  return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', ...(weekday ? { weekday: 'short' } : {}) }).replace(',', '');
+};
+
 // Money is handed to the model already written out ("₦12,400"), so it only
 // ever copies figures and never converts kobo or adds commas itself.
 export async function executeTool(name, args, ctx) {
@@ -59,7 +67,7 @@ export async function executeTool(name, args, ctx) {
       const days = Number(args.days);
       need(Number.isInteger(days) && days >= 1 && days <= 31, 'days must be 1 to 31');
       const rows = await all(`select * from public.daily_series($1, $2, $3, $4)`, [businessId, days, timezone, now]);
-      const dayOf = (r) => (r.day instanceof Date ? r.day.toISOString().slice(0, 10) : String(r.day));
+      const dayOf = (r) => dayText(r.day, true);
       const best = rows
         .filter((r) => r.profit_minor != null && Number(r.profit_minor) > 0)
         .sort((a, b) => Number(b.profit_minor) - Number(a.profit_minor))[0];
@@ -96,7 +104,7 @@ export async function executeTool(name, args, ctx) {
         debts: rows.map((r) => ({
           name: r.debtor_name,
           owes: money(r.balance_minor),
-          due: r.due_on == null ? null : r.due_on instanceof Date ? r.due_on.toISOString().slice(0, 10) : String(r.due_on),
+          due: dayText(r.due_on),
           for: r.reason,
         })),
       };

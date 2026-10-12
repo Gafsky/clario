@@ -30,8 +30,13 @@ before(async () => {
   built = await buildExamples({ db, seeds: [1, 2, 3, 5], voice: testVoice(), now: NOW });
 });
 
-test('the empty template in the repo is valid and produces no examples', async () => {
+test('the wording in the repo passes every check', () => {
   const voice = JSON.parse(readFileSync(new URL('../voice/voice.json', import.meta.url), 'utf8'));
+  assert.deepEqual(validateVoice(voice), []);
+});
+
+test('with no wording yet, nothing is built and the gaps are listed', async () => {
+  const voice = { intents: Object.fromEntries(intents.map((i) => [i.id, { questions: i.slots.includes('period') ? { today: [], week: [], month: [] } : [], answers: {} }])) };
   assert.deepEqual(validateVoice(voice), []);
   const { examples, coverage } = await buildExamples({ db: await freshDb(), seeds: [9], voice, now: NOW });
   assert.equal(examples.length, 0);

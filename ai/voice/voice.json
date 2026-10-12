@@ -2,9 +2,9 @@
   "_how_to": "Write how real customers ask each question and how Clario should answer. Use {placeholders} (including {period}, written once under \"periods\") for figures and names; never type numbers or money. Each case lists what the answer must say.",
   "system_prompt": "",
   "periods": {
-    "today": "",
-    "week": "",
-    "month": ""
+    "today": "today",
+    "week": "this week",
+    "month": "this month"
   },
   "intents": {
     "profit": {
@@ -18,17 +18,62 @@
         "not_allowed": "This person’s role can’t see profit."
       },
       "questions": {
-        "today": [],
-        "week": [],
-        "month": []
+        "today": [
+          "How much profit did I make today?",
+          "Did I gain anything today?",
+          "How is business today?",
+          "What's my profit today?",
+          "Am I making money today?",
+          "How far with today's gain?"
+        ],
+        "week": [
+          "How much profit did I make this week?",
+          "What's my profit this week?",
+          "Did I gain this week?",
+          "How has business been lately?",
+          "How is my profit recently?",
+          "How much gain this week so far?"
+        ],
+        "month": [
+          "How much profit did I make this month?",
+          "What's my profit for October?",
+          "Am I gaining this month?",
+          "How is business this month?",
+          "Total profit this month?",
+          "How much I don gain this month?"
+        ]
       },
       "answers": {
-        "up": [],
-        "down": [],
-        "same": [],
-        "loss": [],
-        "nothing_yet": [],
-        "not_allowed": []
+        "up": [
+          "Your profit {period} is {profit}, {change} more than last time. Sales {sales}, expenses {expenses}.",
+          "Good news! You made {profit} {period}, up by {change}. You sold {sales} and spent {expenses}.",
+          "Profit {period}: {profit}. That's {change} higher than before. Sales were {sales}, expenses {expenses}."
+        ],
+        "down": [
+          "Your profit {period} is {profit}, {change} less than last time. Sales {sales}, expenses {expenses}.",
+          "You made {profit} {period}, down by {change}. You sold {sales} and spent {expenses}.",
+          "Profit {period} is {profit}. That's {change} lower than before. Sales were {sales}, expenses {expenses}."
+        ],
+        "same": [
+          "Your profit {period} is {profit}, exactly the same as last time. Sales {sales}, expenses {expenses}.",
+          "You made {profit} {period}, no change from before. You sold {sales} and spent {expenses}.",
+          "Profit {period}: {profit}, same as last time. Sales {sales}, expenses {expenses}."
+        ],
+        "loss": [
+          "You're at a loss of {loss} {period}. Sales were {sales} but expenses were {expenses}.",
+          "Expenses are more than your gain {period}. Loss is {loss}, with sales {sales} and expenses {expenses}.",
+          "{period} you lost {loss}. You sold {sales} and spent {expenses}."
+        ],
+        "nothing_yet": [
+          "No sales or expenses recorded {period} yet.",
+          "Nothing has been recorded {period}, so there's no profit to show yet.",
+          "I don't see any records {period}. Add a sale to get started."
+        ],
+        "not_allowed": [
+          "Sorry, your account can't see this. Please ask the owner.",
+          "This one is only for the owner. Ask your boss to check it for you.",
+          "I can't show that to staff accounts. The owner can see it on their phone."
+        ]
       }
     },
     "sales": {
@@ -39,14 +84,47 @@
         "not_allowed": "This person’s role can’t see total sales."
       },
       "questions": {
-        "today": [],
-        "week": [],
-        "month": []
+        "today": [
+          "How much did I sell today?",
+          "What are my sales today?",
+          "How much money came in today?",
+          "Total sales today?",
+          "How market today?",
+          "Did I sell anything today?"
+        ],
+        "week": [
+          "How much did I sell this week?",
+          "What are my sales this week?",
+          "How much came in lately?",
+          "Total sales this week?",
+          "How has selling been recently?",
+          "How much have I sold this week so far?"
+        ],
+        "month": [
+          "How much did I sell this month?",
+          "What are my sales for October?",
+          "How much money came in this month?",
+          "Total sales this month?",
+          "How market this month?",
+          "Monthly sales so far?"
+        ]
       },
       "answers": {
-        "some": [],
-        "nothing_yet": [],
-        "not_allowed": []
+        "some": [
+          "You sold {sales} {period}.",
+          "Total sales {period}: {sales}.",
+          "{period} you made {sales} from sales."
+        ],
+        "nothing_yet": [
+          "No sales recorded {period} yet.",
+          "You haven't sold anything {period} yet.",
+          "Nothing sold {period} so far."
+        ],
+        "not_allowed": [
+          "Sorry, your account can't see this. Please ask the owner.",
+          "This one is only for the owner. Ask your boss to check it for you.",
+          "I can't show that to staff accounts. The owner can see it on their phone."
+        ]
       }
     },
     "expenses": {
@@ -57,14 +135,47 @@
         "not_allowed": "This person’s role can’t see expenses."
       },
       "questions": {
-        "today": [],
-        "week": [],
-        "month": []
+        "today": [
+          "How much did I spend today?",
+          "What are my expenses today?",
+          "How much money went out today?",
+          "Total expenses today?",
+          "Wetin I spend today?",
+          "What did I spend on today?"
+        ],
+        "week": [
+          "How much did I spend this week?",
+          "What are my expenses this week?",
+          "How much went out lately?",
+          "Total expenses this week?",
+          "What have I been spending on recently?",
+          "Where did my money go this week?"
+        ],
+        "month": [
+          "How much did I spend this month?",
+          "What are my expenses for October?",
+          "How much money went out this month?",
+          "Total expenses this month?",
+          "Where is my money going this month?",
+          "Biggest expense this month?"
+        ]
       },
       "answers": {
-        "some": [],
-        "none": [],
-        "not_allowed": []
+        "some": [
+          "You spent {expenses} {period}. The biggest was {top_category} at {top_spent}.",
+          "Expenses {period}: {expenses}. Most went on {top_category}, {top_spent}.",
+          "{period} you spent {expenses}, mostly on {top_category} ({top_spent})."
+        ],
+        "none": [
+          "No expenses recorded {period}.",
+          "You haven't spent anything {period}.",
+          "Nothing went out {period} so far."
+        ],
+        "not_allowed": [
+          "Sorry, your account can't see this. Please ask the owner.",
+          "This one is only for the owner. Ask your boss to check it for you.",
+          "I can't show that to staff accounts. The owner can see it on their phone."
+        ]
       }
     },
     "best_seller": {
@@ -75,14 +186,47 @@
         "not_allowed": "This person’s role can’t see sales by product."
       },
       "questions": {
-        "today": [],
-        "week": [],
-        "month": []
+        "today": [
+          "What sold the most today?",
+          "Best selling product today?",
+          "Which product moved fastest today?",
+          "What are people buying most today?",
+          "Wetin sell pass today?",
+          "Top product today?"
+        ],
+        "week": [
+          "What sold the most this week?",
+          "Best selling product this week?",
+          "Which product is moving fastest lately?",
+          "What are people buying most recently?",
+          "Top product this week?",
+          "Which item sold well this week?"
+        ],
+        "month": [
+          "What sold the most this month?",
+          "Best selling product this month?",
+          "Which product sold most in October?",
+          "What are customers buying most this month?",
+          "Top product this month?",
+          "Which item sold well this month?"
+        ]
       },
       "answers": {
-        "some": [],
-        "none": [],
-        "not_allowed": []
+        "some": [
+          "{top_product} sold the most {period}: {top_quantity} sold, bringing in {top_sales}.",
+          "Your best seller {period} is {top_product}. {top_quantity} sold for {top_sales}.",
+          "{top_product} is leading {period} with {top_sales} from {top_quantity} sales."
+        ],
+        "none": [
+          "Nothing was sold {period}.",
+          "No sales {period}, so there's no best seller yet.",
+          "I can't pick a best seller {period}. Nothing has sold."
+        ],
+        "not_allowed": [
+          "Sorry, your account can't see this. Please ask the owner.",
+          "This one is only for the owner. Ask your boss to check it for you.",
+          "I can't show that to staff accounts. The owner can see it on their phone."
+        ]
       }
     },
     "most_profitable": {
@@ -93,14 +237,47 @@
         "not_allowed": "This person’s role can’t see profit."
       },
       "questions": {
-        "today": [],
-        "week": [],
-        "month": []
+        "today": [
+          "What made the most profit today?",
+          "Which product gave me the most gain today?",
+          "Most profitable product today?",
+          "Which item made me the most money today?",
+          "Wetin give me gain pass today?",
+          "Top earner today?"
+        ],
+        "week": [
+          "What made the most profit this week?",
+          "Which product gave me the most gain lately?",
+          "Most profitable product this week?",
+          "Which item made me the most money recently?",
+          "Top earner this week?",
+          "What's my most profitable item this week?"
+        ],
+        "month": [
+          "What made the most profit this month?",
+          "Which product gave me the most gain in October?",
+          "Most profitable product this month?",
+          "Which item made me the most money this month?",
+          "Top earner this month?",
+          "What's my best product for profit this month?"
+        ]
       },
       "answers": {
-        "some": [],
-        "none": [],
-        "not_allowed": []
+        "some": [
+          "{top_product} made the most profit {period}: {top_profit}.",
+          "Your most profitable product {period} is {top_product}, with {top_profit} gain.",
+          "{top_product} is giving you the most {period}. Profit: {top_profit}."
+        ],
+        "none": [
+          "Nothing sold {period}, or I don't have the buying costs, so I can't tell.",
+          "No profit data {period} yet. Make sure buying costs are added.",
+          "I can't work that out {period}. No sales, or costs aren't recorded."
+        ],
+        "not_allowed": [
+          "Sorry, your account can't see this. Please ask the owner.",
+          "This one is only for the owner. Ask your boss to check it for you.",
+          "I can't show that to staff accounts. The owner can see it on their phone."
+        ]
       }
     },
     "restock": {
@@ -111,12 +288,36 @@
         "nothing_needed": "Nothing is running low or selling fast.",
         "not_allowed": "This person’s role can’t see restock advice."
       },
-      "questions": [],
+      "questions": [
+        "What should I restock?",
+        "Which product is about to finish?",
+        "What do I need to buy more of?",
+        "Which goods are running low?",
+        "Anything finishing soon?",
+        "Wetin I need to buy again?",
+        "What should I order before it runs out?"
+      ],
       "answers": {
-        "urgent": [],
-        "at_alert": [],
-        "nothing_needed": [],
-        "not_allowed": []
+        "urgent": [
+          "Restock {product} first. Only {stock} left, and at this rate it will finish in about {days} days.",
+          "{product} is going fast. You have {stock} left, that's roughly {days} days before it runs out.",
+          "Buy more {product} soon. {stock} remaining, about {days} days of selling left."
+        ],
+        "at_alert": [
+          "{product} is at its low-stock level with {stock} left, but it isn't selling fast, so no rush.",
+          "You have {stock} {product} left. That's your alert level, but sales are slow, so you can restock when convenient.",
+          "{product} is down to {stock}. It's not moving quickly, but keep an eye on it."
+        ],
+        "nothing_needed": [
+          "You're fine. Nothing is running low right now.",
+          "No need to restock anything yet. Your stock is okay.",
+          "All good. Nothing is close to finishing."
+        ],
+        "not_allowed": [
+          "Sorry, your account can't see this. Please ask the owner.",
+          "This one is only for the owner. Ask your boss to check it for you.",
+          "I can't show that to staff accounts. The owner can see it on their phone."
+        ]
       }
     },
     "product_stock": {
@@ -126,11 +327,31 @@
         "not_counted": "{product} isn’t counted (stock not tracked); it sells for {price}.",
         "not_found": "No product with that name."
       },
-      "questions": [],
+      "questions": [
+        "How many {product} are left?",
+        "How many {product} do I have?",
+        "Is {product} still in stock?",
+        "Do I still have {product}?",
+        "{product} remain how many?",
+        "Check {product} for me",
+        "How much is {product} and how many left?"
+      ],
       "answers": {
-        "found": [],
-        "not_counted": [],
-        "not_found": []
+        "found": [
+          "You have {stock} {product} left, selling at {price} each.",
+          "{product}: {stock} in stock. Price is {price}.",
+          "There are {stock} {product} remaining. You sell it for {price}."
+        ],
+        "not_counted": [
+          "{product} sells for {price}, but its stock isn't tracked, so I can't say how many are left.",
+          "I don't count stock for {product}. The price is {price}.",
+          "{product} costs {price}. Stock isn't recorded for it, so add a count if you want me to track it."
+        ],
+        "not_found": [
+          "I couldn't find that product. Check the name and try again.",
+          "That product isn't in your records. Did you spell it differently?",
+          "No product matches that name. You can add it from your products list."
+        ]
       }
     },
     "product_margin": {
@@ -141,12 +362,36 @@
         "not_allowed": "This person’s role can’t see buying costs.",
         "not_found": "No product with that name."
       },
-      "questions": [],
+      "questions": [
+        "How much do I gain on one {product}?",
+        "What's my profit on {product}?",
+        "How much do I make on each {product}?",
+        "Is {product} giving me gain?",
+        "Wetin I dey gain for {product}?",
+        "How much did I buy {product} and how much I sell it?",
+        "Profit per {product}?"
+      ],
       "answers": {
-        "known": [],
-        "cost_unknown": [],
-        "not_allowed": [],
-        "not_found": []
+        "known": [
+          "You sell {product} for {price} and it costs you {cost}, so you gain {profit_each} on each one.",
+          "On each {product} you make {profit_each}. Selling price {price}, buying cost {cost}.",
+          "{product}: bought at {cost}, sold at {price}. That's {profit_each} profit per item."
+        ],
+        "cost_unknown": [
+          "I don't know how much you bought {product} for, so I can't work out the profit. Add the buying cost to see it.",
+          "The buying cost for {product} isn't recorded yet. Enter it and I'll tell you your gain on each.",
+          "I need the cost price of {product} first. Add it in the product details."
+        ],
+        "not_allowed": [
+          "Sorry, your account can't see this. Please ask the owner.",
+          "This one is only for the owner. Ask your boss to check it for you.",
+          "I can't show that to staff accounts. The owner can see it on their phone."
+        ],
+        "not_found": [
+          "I couldn't find that product. Check the name and try again.",
+          "That product isn't in your records. Did you spell it differently?",
+          "No product matches that name. Try the name as it's saved."
+        ]
       }
     },
     "who_owes": {
@@ -157,12 +402,36 @@
         "none": "Nobody owes the business anything.",
         "not_allowed": "This person’s role can’t see debts."
       },
-      "questions": [],
+      "questions": [
+        "Who owes me?",
+        "Who is owing me money?",
+        "Who never pay me?",
+        "How many people dey owe me?",
+        "Show me my debtors",
+        "Who still has to pay me?",
+        "How much are customers owing me?"
+      ],
       "answers": {
-        "some": [],
-        "one": [],
-        "none": [],
-        "not_allowed": []
+        "some": [
+          "{count} people owe you a total of {total}. {first_name} is due first, owing {first_owes}.",
+          "You're owed {total} by {count} customers. Next due: {first_name}, {first_owes}.",
+          "{count} debtors, {total} in total. {first_name}'s {first_owes} is due soonest."
+        ],
+        "one": [
+          "Only {first_name} owes you, {first_owes}.",
+          "{first_name} is the only one owing: {first_owes}.",
+          "Just one person: {first_name} owes {first_owes}."
+        ],
+        "none": [
+          "Nobody owes you anything right now.",
+          "All debts are cleared. No one is owing you.",
+          "You're not owed any money at the moment."
+        ],
+        "not_allowed": [
+          "Sorry, your account can't see this. Please ask the owner.",
+          "This one is only for the owner. Ask your boss to check it for you.",
+          "I can't show that to staff accounts. The owner can see it on their phone."
+        ]
       }
     },
     "overdue": {
@@ -172,11 +441,32 @@
         "none": "No debts are overdue.",
         "not_allowed": "This person’s role can’t see debts."
       },
-      "questions": [],
+      "questions": [
+        "Who is late paying?",
+        "Who hasn't paid on time?",
+        "Which debts are overdue?",
+        "Who don pass their payment date?",
+        "Anyone owing past the due date?",
+        "Who should I chase for money?",
+        "Late payers?",
+        "TALO JE GBESE"
+      ],
       "answers": {
-        "some": [],
-        "none": [],
-        "not_allowed": []
+        "some": [
+          "{count} people are late. {first_name} has been overdue longest, owing {first_owes} since {first_due}.",
+          "{count} overdue debts. Start with {first_name}: {first_owes}, due {first_due}.",
+          "You have {count} late payers. {first_name} owes {first_owes} and was due on {first_due}."
+        ],
+        "none": [
+          "No one is late. All debts are within their due dates.",
+          "Nobody is overdue right now.",
+          "Everyone owing is still on time."
+        ],
+        "not_allowed": [
+          "Sorry, your account can't see this. Please ask the owner.",
+          "This one is only for the owner. Ask your boss to check it for you.",
+          "I can't show that to staff accounts. The owner can see it on their phone."
+        ]
       }
     },
     "taken_out": {
@@ -187,14 +477,47 @@
         "not_allowed": "This person’s role can’t see money taken out."
       },
       "questions": {
-        "today": [],
-        "week": [],
-        "month": []
+        "today": [
+          "How much did I take out today?",
+          "How much did I withdraw for myself today?",
+          "Did I collect money from the business today?",
+          "Personal withdrawals today?",
+          "How much I comot today?",
+          "What did I take for myself today?"
+        ],
+        "week": [
+          "How much did I take out this week?",
+          "How much did I withdraw for myself lately?",
+          "Personal withdrawals this week?",
+          "How much have I collected from the shop recently?",
+          "What did I take for myself this week?",
+          "Money I took out this week?"
+        ],
+        "month": [
+          "How much did I take out this month?",
+          "How much did I withdraw for myself in October?",
+          "Personal withdrawals this month?",
+          "How much have I taken from the business this month?",
+          "What did I collect for myself this month?",
+          "Money I took out this month?"
+        ]
       },
       "answers": {
-        "some": [],
-        "none": [],
-        "not_allowed": []
+        "some": [
+          "You took out {taken_out} {period}. This isn't an expense, so it doesn't reduce your profit.",
+          "{period} you withdrew {taken_out} for personal use.",
+          "Money taken out {period}: {taken_out}. Remember, it doesn't count as a business expense."
+        ],
+        "none": [
+          "You didn't take out any money {period}.",
+          "No personal withdrawals {period}.",
+          "Nothing taken out {period}."
+        ],
+        "not_allowed": [
+          "Sorry, your account can't see this. Please ask the owner.",
+          "This one is only for the owner. Ask your boss to check it for you.",
+          "I can't show that to staff accounts. The owner can see it on their phone."
+        ]
       }
     },
     "best_day": {
@@ -204,11 +527,31 @@
         "nothing_yet": "No profit recorded in the last 7 days.",
         "not_allowed": "This person’s role can’t see profit."
       },
-      "questions": [],
+      "questions": [
+        "What was my best day?",
+        "Which day did I gain the most this week?",
+        "Best sales day lately?",
+        "Which day was business best?",
+        "Wetin be my best day this week?",
+        "When did I make the most profit recently?",
+        "Best day in the last week?"
+      ],
       "answers": {
-        "some": [],
-        "nothing_yet": [],
-        "not_allowed": []
+        "some": [
+          "Your best day was {best_day}, with {best_profit} profit.",
+          "{best_day} was your top day. You made {best_profit}.",
+          "You gained the most on {best_day}: {best_profit}."
+        ],
+        "nothing_yet": [
+          "No day in the last week made a profit yet.",
+          "I don't see any profitable day this past week.",
+          "None of the last seven days made a profit."
+        ],
+        "not_allowed": [
+          "Sorry, your account can't see this. Please ask the owner.",
+          "This one is only for the owner. Ask your boss to check it for you.",
+          "I can't show that to staff accounts. The owner can see it on their phone."
+        ]
       }
     }
   }

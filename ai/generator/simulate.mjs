@@ -86,12 +86,18 @@ export async function simulateBusiness(db, seed, now = new Date()) {
   const at = (daysAgo, hour) => new Date(Math.min(startOfToday - daysAgo * DAY + hour * 3_600_000, now.getTime() - 60_000)).toISOString();
   const stockOf = async (tx, id) => Number((await tx.query(`select stock_quantity from public.products where id = $1`, [id])).rows[0].stock_quantity);
   const debts = [];
+  // Some businesses are brand new or quiet, so "nothing yet", "nobody owes"
+  // and "only one person owes" answers get real examples too.
+  const fresh = r.chance(0.2);
+  const tradingDays = fresh ? r.int(0, 3) : r.int(20, 35);
+  const salesPerDay = fresh || r.chance(0.15) ? [0, 3] : [1, 10];
+  const creditRate = r.chance(0.25) ? 0.02 : 0.12;
 
   // About a month of trading, oldest first.
-  for (let daysAgo = r.int(20, 35); daysAgo >= 0; daysAgo--) {
+  for (let daysAgo = tradingDays; daysAgo >= 0; daysAgo--) {
     const seller = r.chance(0.3) ? staff : owner;
     await as(db, seller, async (tx) => {
-      const sales = r.int(1, 10);
+      const sales = r.int(...salesPerDay);
       for (let i = 0; i < sales; i++) {
         const hour = r.int(8, 20);
         if (daysAgo === 0 && hour > now.getUTCHours()) continue; // nothing in the future
@@ -102,7 +108,7 @@ export async function simulateBusiness(db, seed, now = new Date()) {
         });
         const total = lines.reduce((s, l) => s + l.total_minor, 0);
         const saleId = uuid();
-        if (r.chance(0.12) && total > 200) {
+        if (r.chance(creditRate) && total > 200) {
           const debtId = uuid();
           const paid = r.chance(0.5) ? 0 : Math.round(total * r.int(2, 6) / 10);
           await tx.query(`select public.record_credit_sale($1, $2, $3, $4::jsonb, $5, $6, ($7::timestamptz)::date + $8::int, $7)`, [
@@ -126,7 +132,7 @@ export async function simulateBusiness(db, seed, now = new Date()) {
         }
       }
       // Running costs.
-      for (let i = r.int(0, 2); i > 0; i--) {
+      for (let i = r.int(0, fresh ? 1 : 2); i > 0; i--) {
         const category = r.pick(['transport', 'transport', 'delivery', 'packaging', 'electricity', 'internet', 'repairs', 'other']);
         await tx.query(`select public.record_money_entry($1, $2, 'expense', $3, $4, $5)`, [uuid(), businessId, minor(r.int(5, 60) * 100), at(daysAgo, r.int(8, 18)), category]);
       }

@@ -79,10 +79,12 @@ export function validateVoice(voice) {
 }
 
 export function fill(template, values) {
-  return template.replace(PLACEHOLDER, (_, k) => {
+  const text = template.replace(PLACEHOLDER, (_, k) => {
     if (values[k] == null) throw new Error(`no value for {${k}}`);
     return String(values[k]);
   });
+  // A sentence that starts with {period} ("this month you…") still starts with a capital.
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 // ---------------------------------------------------------------------------
