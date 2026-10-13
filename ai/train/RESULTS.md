@@ -28,3 +28,18 @@ All three: no wrong situations, no invented figures, no leaks. Differences are s
 - All three answered the vague "How has business been lately?" with sales only.
 - 0.8B sometimes adds extra correct detail (lists every expense category).
 Next: a bigger test set before choosing, and checking the small models actually run on a typical Android phone.
+
+## Phone format (GGUF Q4_K_M, answered by llama.cpp on 4 Kaggle CPU cores) — 2026-10-13
+
+| Model | File size | Right tool & details | Made-up figures | Leaks | Writing speed | Reading speed |
+|---|---|---|---|---|---|---|
+| 0.8B Q4_K_M | 529 MB | 85% (41/48) | 0 | 0 | ~18 tokens/s | ~83 tokens/s |
+| 2B Q4_K_M | 1,274 MB | 94% (45/48) | 0 | 0 | ~9 tokens/s | ~39 tokens/s |
+
+Shrinking to 4-bit cost accuracy (both were 100% before). Still no wrong situations, invented figures or leaks.
+Mistakes: mostly questions that need two tools (expenses: summary + by-category) getting only one, and
+"Top earner" read as money in rather than profit. Fixes to try: one expenses tool that returns both;
+more examples and a second epoch; a less-shrunk file (Q8_0) for the 0.8B.
+Speed: each question sends ~1,150 tokens of instructions and tool descriptions, which takes ~14 s to read on
+these CPUs; llama.cpp can keep that part cached between questions, and phone GPUs are faster. Needs a real phone test.
+GGUF files are in the Kaggle `clario-phone-check` output.
