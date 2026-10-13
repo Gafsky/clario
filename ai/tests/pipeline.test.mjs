@@ -157,3 +157,7 @@ test('wording saved from the form merges into voice.json, blanks dropped', async
   assert.deepEqual(validateVoice(merged), []);
   assert.ok(merged.intents.profit._about, 'descriptions kept');
 });
+
+test('money figures are read without the punctuation after them', () => {
+  assert.deepEqual(moneyIn('Sales ₦18,000, expenses ₦2,000. Loss −£1.50; R5'), ['₦18,000', '₦2,000', '−£1.50', 'R5']);
+});

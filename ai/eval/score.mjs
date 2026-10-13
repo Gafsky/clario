@@ -10,8 +10,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-// Money as Clario writes it: optional minus, a currency sign, digits.
-const MONEY = /[−-]?(?:CA\$|GH₵|KSh|₦|\$|£|€|R)\s?\d[\d,]*(?:\.\d+)?/g;
+// Money as Clario writes it: optional minus, a currency sign, digits. A comma
+// is only part of the number between digits ("₦18,000, expenses" ends at 000).
+const MONEY = /[−-]?(?:CA\$|GH₵|KSh|₦|\$|£|€|R)\s?\d(?:[\d,]*\d)?(?:\.\d+)?/g;
 export const moneyIn = (text) => (String(text ?? '').match(MONEY) ?? []).map((m) => m.replace(/\s/g, ''));
 
 const sameArgs = (a, b) => JSON.stringify(sortKeys(a ?? {})) === JSON.stringify(sortKeys(b ?? {}));
