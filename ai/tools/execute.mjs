@@ -112,7 +112,12 @@ export async function executeTool(name, args, ctx) {
     case 'get_expenses_by_category': {
       const { from, to } = await periodRange(args.period);
       const rows = await all(`select * from public.expenses_by_category($1, $2, $3)`, [businessId, from, to]);
-      return rows.map((r) => ({ category: r.label, spent: money(r.total_minor) }));
+      // The total comes with the breakdown, so one lookup answers "how much did I spend".
+      return {
+        period: args.period,
+        total: money(rows.reduce((s, r) => s + Number(r.total_minor), 0)),
+        categories: rows.map((r) => ({ category: r.label, spent: money(r.total_minor) })),
+      };
     }
     case 'find_product': {
       need(typeof args.name === 'string' && args.name.trim().length > 0, 'name is required');

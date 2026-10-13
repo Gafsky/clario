@@ -118,49 +118,53 @@ for M in MODELS:
     log(name, "merged in", round(time.time() - t), "s")
 
     f16 = f"/tmp/{name}-f16.gguf"
-    q4 = os.path.join(OUT, f"{name}-q4_k_m.gguf")
     sh([sys.executable, "/tmp/llama.cpp/convert_hf_to_gguf.py", merged, "--outtype", "f16", "--outfile", f16])
-    sh([f"{BIN}/llama-quantize", f16, q4, "Q4_K_M"], stdout=subprocess.DEVNULL)
-    size_mb = round(os.path.getsize(q4) / 1e6)
-    log(name, "Q4_K_M size:", size_mb, "MB")
+    for quant in M.get("quants", ["Q4_K_M"]):
+      t = time.time()
+      tag = f"{name}-{quant.lower()}"
+      q4 = os.path.join(OUT, f"{tag}.gguf")
+      sh([f"{BIN}/llama-quantize", f16, q4, quant], stdout=subprocess.DEVNULL)
+      size_mb = round(os.path.getsize(q4) / 1e6)
+      log(tag, "size:", size_mb, "MB")
 
-    # Answer the held-back questions with llama.cpp, prompts rendered exactly as in training.
-    port = 8091
-    server = subprocess.Popen([f"{BIN}/llama-server", "-m", q4, "--port", str(port), "-c", "4096", "-t", str(os.cpu_count()), "--no-webui"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for _ in range(120):
-        try:
-            urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2)
-            break
-        except Exception:
-            time.sleep(2)
+      # Answer the held-back questions with llama.cpp, prompts rendered exactly as in training.
+      port = 8091
+      server = subprocess.Popen([f"{BIN}/llama-server", "-m", q4, "--port", str(port), "-c", "4096", "-t", str(os.cpu_count()), "--no-webui"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+      for _ in range(120):
+          try:
+              urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2)
+              break
+          except Exception:
+              time.sleep(2)
 
-    def complete(prompt):
-        body = json.dumps({"prompt": prompt, "n_predict": CFG["max_new_tokens"], "temperature": 0, "cache_prompt": True}).encode()
-        req = urllib.request.Request(f"http://127.0.0.1:{port}/completion", data=body, headers={"Content-Type": "application/json"})
-        r = json.loads(urllib.request.urlopen(req, timeout=600).read())
-        return r["content"], r.get("timings", {})
+      def complete(prompt):
+          body = json.dumps({"prompt": prompt, "n_predict": CFG["max_new_tokens"], "temperature": 0, "cache_prompt": True}).encode()
+          req = urllib.request.Request(f"http://127.0.0.1:{port}/completion", data=body, headers={"Content-Type": "application/json"})
+          r = json.loads(urllib.request.urlopen(req, timeout=600).read())
+          return r["content"], r.get("timings", {})
 
-    def render(messages, gen_prompt=False):
-        return tok.apply_chat_template(for_template(messages), tools=TOOLS, tokenize=False, add_generation_prompt=gen_prompt, enable_thinking=False)
+      def render(messages, gen_prompt=False):
+          return tok.apply_chat_template(for_template(messages), tools=TOOLS, tokenize=False, add_generation_prompt=gen_prompt, enable_thinking=False)
 
-    speeds, prefill = [], []
-    with open(os.path.join(OUT, f"predictions_{name}_q4.jsonl"), "w") as f:
-        for n, ex in enumerate(EVAL):
-            msgs = ex["messages"]
-            first, t1 = complete(render(msgs[:2], gen_prompt=True))
-            answer, t2 = complete(render(msgs[: len(msgs) - 1], gen_prompt=True))
-            for tm in (t1, t2):
-                if tm.get("predicted_per_second"):
-                    speeds.append(tm["predicted_per_second"])
-                if tm.get("prompt_per_second"):
-                    prefill.append(tm["prompt_per_second"])
-            f.write(json.dumps({"id": ex["id"], "tool_calls": parse_calls(first), "answer": strip_think(answer)}) + "\n")
-            if n < 3:
-                log(f"[{name} q4] Q:", msgs[1]["content"], "| calls:", json.dumps(parse_calls(first)), "| A:", strip_think(answer))
-    server.terminate()
-    med = lambda xs: sorted(xs)[len(xs) // 2] if xs else None
-    metrics["models"][name] = {"base": base, "q4_size_mb": size_mb, "cpu_tokens_per_s_median": med(speeds), "cpu_prompt_tokens_per_s_median": med(prefill), "seconds": round(time.time() - t)}
-    log(name, json.dumps(metrics["models"][name]))
+      speeds, prefill = [], []
+      with open(os.path.join(OUT, f"predictions_{tag}.jsonl"), "w") as f:
+          for n, ex in enumerate(EVAL):
+              msgs = ex["messages"]
+              first, t1 = complete(render(msgs[:2], gen_prompt=True))
+              answer, t2 = complete(render(msgs[: len(msgs) - 1], gen_prompt=True))
+              for tm in (t1, t2):
+                  if tm.get("predicted_per_second"):
+                      speeds.append(tm["predicted_per_second"])
+                  if tm.get("prompt_per_second"):
+                      prefill.append(tm["prompt_per_second"])
+              f.write(json.dumps({"id": ex["id"], "tool_calls": parse_calls(first), "answer": strip_think(answer)}) + "\n")
+              if n < 3:
+                  log(f"[{tag}] Q:", msgs[1]["content"], "| calls:", json.dumps(parse_calls(first)), "| A:", strip_think(answer))
+      server.terminate()
+      server.wait()
+      med = lambda xs: sorted(xs)[len(xs) // 2] if xs else None
+      metrics["models"][tag] = {"base": base, "quant": quant, "size_mb": size_mb, "cpu_tokens_per_s_median": med(speeds), "cpu_prompt_tokens_per_s_median": med(prefill), "seconds": round(time.time() - t)}
+      log(tag, json.dumps(metrics["models"][tag]))
     os.remove(f16)
 
 json.dump(metrics, open(os.path.join(OUT, "phone_metrics.json"), "w"), indent=2)

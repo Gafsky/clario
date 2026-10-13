@@ -19,7 +19,7 @@ const data = { tools: train[0].tools, train: train.map(strip), eval: lines('eval
 
 export const CONFIG = {
   max_len: 3072,
-  epochs: 1,
+  epochs: Number(arg('epochs', 1)),
   grad_accum: 8,
   lr: 2e-4,
   lora_r: 16,

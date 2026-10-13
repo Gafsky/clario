@@ -10,8 +10,7 @@ const lines = (f) => readFileSync(join(here, '..', 'data', f), 'utf8').trim().sp
 const ev = lines('eval.jsonl');
 const data = { tools: ev[0].tools, eval: ev.map(({ tools, ...e }) => e) };
 export const MODELS = [
-  { name: 'clario-0.8b', base: 'Qwen/Qwen3.5-0.8B', kernel_slug: 'clario-train-0-8b' },
-  { name: 'clario-2b', base: 'Qwen/Qwen3.5-2B', kernel_slug: 'clario-train-2b' },
+  { name: 'clario-0.8b', base: 'Qwen/Qwen3.5-0.8B', kernel_slug: 'clario-train-0-8b', quants: ['Q4_K_M', 'Q8_0'] },
 ];
 const CONFIG = { eval_n: 48, max_new_tokens: 160 };
 const script = readFileSync(join(here, 'phone_template.py'), 'utf8')

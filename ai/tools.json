@@ -66,7 +66,7 @@
     "type": "function",
     "function": {
       "name": "get_expenses_by_category",
-      "description": "Spending in a period broken down by category (transport, rent, salaries…).",
+      "description": "Total spending (expenses) in a period and the breakdown by category (transport, rent, salaries…), biggest first. Use for any question about spending or expenses.",
       "parameters": {
         "type": "object",
         "properties": { "period": { "type": "string", "enum": ["today", "week", "month"] } },

@@ -59,20 +59,16 @@ export const intents = [
     stage: 7,
     about: 'How much was spent on running costs in a period, and on what.',
     slots: ['period'],
-    plan: ({ period }) => [
-      { name: 'get_summary', args: { period } },
-      { name: 'get_expenses_by_category', args: { period } },
-    ],
+    plan: ({ period }) => [{ name: 'get_expenses_by_category', args: { period } }],
     variants: {
       some: 'Spent {expenses} in total; the biggest was {top_category} at {top_spent}.',
       none: 'No expenses recorded in this period.',
       not_allowed: 'This person’s role can’t see expenses.',
     },
-    answer: ([s, cats]) => {
-      if (denied(s)) return { variant: 'not_allowed' };
-      if (denied(cats) || s.current.expenses == null) return { variant: 'not_allowed' };
-      if (!cats.length) return { variant: 'none' };
-      return { variant: 'some', values: { expenses: s.current.expenses, top_category: cats[0].category, top_spent: cats[0].spent } };
+    answer: ([e]) => {
+      if (denied(e)) return { variant: 'not_allowed' };
+      if (!e.categories.length) return { variant: 'none' };
+      return { variant: 'some', values: { expenses: e.total, top_category: e.categories[0].category, top_spent: e.categories[0].spent } };
     },
   },
   {
