@@ -43,3 +43,18 @@ more examples and a second epoch; a less-shrunk file (Q8_0) for the 0.8B.
 Speed: each question sends ~1,150 tokens of instructions and tool descriptions, which takes ~14 s to read on
 these CPUs; llama.cpp can keep that part cached between questions, and phone GPUs are faster. Needs a real phone test.
 GGUF files are in the Kaggle `clario-phone-check` output.
+
+## v2 0.8B — one-lookup expenses, 1,920 conversations, 2 epochs — 2026-10-13
+
+New test set (480 held back; first 48 scored). Older runs used a different test (two-lookup expenses), so they
+are not re-scored against this one. Scorer fix the same day: a comma after a figure was read as part of it
+(false "made-up" flags only).
+
+| Version | Size | Right tool & details | Made-up figures | Leaks | Same figures as the correct answer | Writing / reading speed (4 CPU cores) |
+|---|---|---|---|---|---|---|
+| 0.8B v2, full | – | 96% (2 extra harmless lookups) | 0 | 0 | – | – |
+| 0.8B v2, Q4_K_M | 529 MB | 100% | 0 | 0 | 47/48 | ~22 / ~89 tokens/s |
+| **0.8B v2, Q8_0** | **812 MB** | **100%** | **0** | **0** | **48/48** | ~17 / ~69 tokens/s |
+
+Q4_K_M had one garbled answer ("you lose ₦6,432.36" for a ₦6,432.36 profit), so **Q8_0 is the phone candidate**.
+Training ~1 h 56 min T4; phone check ~28 min CPU (no GPU quota). Files: Kaggle `clario-phone-check` output.
