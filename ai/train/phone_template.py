@@ -31,6 +31,8 @@ TOOLS = DATA["tools"]
 EVAL = DATA["eval"][: CFG["eval_n"]]
 
 sh([sys.executable, "-m", "pip", "install", "-q", "-U", "transformers", "accelerate", "peft", "sentencepiece", "protobuf"])
+# Kaggle's CPU image ships an old torchao that makes peft refuse to load adapters; it isn't needed here.
+subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchao"])
 import torch
 import transformers
 from transformers import AutoModelForMultimodalLM, AutoTokenizer, AutoProcessor
