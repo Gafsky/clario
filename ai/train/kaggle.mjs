@@ -4,7 +4,7 @@
 //
 //   node ai/train/kaggle.mjs whoami
 //   node ai/train/kaggle.mjs quota
-//   node ai/train/kaggle.mjs push <script.py> <slug> "<title>"     (starts a GPU run)
+//   node ai/train/kaggle.mjs push <script.py> <slug> "<title>" [--cpu] [--source <slug>]   (starts a run)
 //   node ai/train/kaggle.mjs status <slug>
 //   node ai/train/kaggle.mjs output <slug> <folder>
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -40,7 +40,7 @@ export async function whoami() {
 
 const K = 'kernels.KernelsApiService';
 
-export async function push(scriptPath, slug, title) {
+export async function push(scriptPath, slug, title, { gpu = true, kernelSources = [] } = {}) {
   const user = await whoami();
   return call(K, 'SaveKernel', {
     slug: `${user}/${slug}`,
@@ -49,9 +49,10 @@ export async function push(scriptPath, slug, title) {
     language: 'python',
     kernelType: 'script',
     isPrivate: true,
-    enableGpu: true,
+    enableGpu: gpu,
     enableInternet: true, // to download the open base model
-    machineShape: 'NvidiaTeslaT4',
+    ...(gpu ? { machineShape: 'NvidiaTeslaT4' } : {}),
+    kernelDataSources: kernelSources.map((k) => (k.includes('/') ? k : `${user}/${k}`)),
   });
 }
 
@@ -84,7 +85,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const run = {
     whoami: async () => console.log(await whoami()),
     quota: async () => console.log(JSON.stringify(await call(K, 'GetAcceleratorQuotaStatistics', {}), null, 2)),
-    push: async () => console.log(JSON.stringify(await push(args[0], args[1], args[2]), null, 2)),
+    // push <script> <slug> "<title>" [--cpu] [--source <their-slug>]...
+    push: async () => console.log(JSON.stringify(await push(args[0], args[1], args[2], {
+      gpu: !args.includes('--cpu'),
+      kernelSources: args.flatMap((a, i) => (a === '--source' ? [args[i + 1]] : [])),
+    }), null, 2)),
     status: async () => console.log(JSON.stringify(await status(args[0]), null, 2)),
     output: async () => console.log(JSON.stringify(await output(args[0], args[1] ?? join(dirname(fileURLToPath(import.meta.url)), 'out'), { weights: args.includes('--weights') }), null, 2)),
   }[cmd];
