@@ -12,18 +12,18 @@ import { freshDb, as } from '../../supabase/tests/helpers.mjs';
 import { executeTool, ToolError } from '../tools/execute.mjs';
 import { intents } from './intents.mjs';
 import { rng, simulateBusiness } from './simulate.mjs';
+// The app's own copy of the instructions and tool list, so training matches the phone exactly.
+import { DEFAULT_SYSTEM_PROMPT, systemMessage } from '../../apps/mobile/src/features/assistant/prompt.ts';
+
+export { DEFAULT_SYSTEM_PROMPT };
 
 const here = dirname(fileURLToPath(import.meta.url));
-export const tools = JSON.parse(readFileSync(join(here, '..', 'tools.json'), 'utf8'));
+export const tools = JSON.parse(readFileSync(join(here, '..', '..', 'apps', 'mobile', 'src', 'features', 'assistant', 'tools.json'), 'utf8'));
 
 const PERIODS = ['today', 'week', 'month'];
 // Products no simulated business sells, to teach "no product with that name".
 const ABSENT_PRODUCTS = ['Generator', 'Cement (bag)', 'Printer paper', 'Bicycle'];
 
-export const DEFAULT_SYSTEM_PROMPT =
-  'You are Clario, the assistant inside a business app. Answer only from tool results. ' +
-  'Copy figures exactly as tools give them; never calculate or guess figures. ' +
-  'If a tool says not_allowed, say the person’s role can’t see that, without hinting at the figure.';
 
 // ---------------------------------------------------------------------------
 // Voice (the person-written wording) and its checks
@@ -179,7 +179,7 @@ export async function buildExamples({ db, seeds, voice, now, maxStage = Infinity
             variant,
             tools,
             messages: [
-              { role: 'system', content: `${system}\nToday is ${now.slice(0, 10)}. Currency: ${biz.currency}. The person asking is the ${role}.` },
+              { role: 'system', content: systemMessage(system, now.slice(0, 10), biz.currency, role) },
               { role: 'user', content: question },
               {
                 role: 'assistant',

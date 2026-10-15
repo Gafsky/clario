@@ -9,7 +9,7 @@ already-written figures ("₦12,400") into its answer.
 
 | Path | What it does |
 |---|---|
-| `tools.json` | The tools the model may call (OpenAI-style function definitions). |
+| `apps/mobile/src/features/assistant/` | The app's assistant code, shared with this kit: `tools.json` (the tools the model may call), `tools.ts` (runs them), `prompt.ts` (the instructions and how replies are read). |
 | `tools/execute.mjs` | Runs a tool against Clario's database functions. Used by the generator now and by the server later. Money comes back formatted; comparisons and totals are worked out here, never by the model. |
 | `generator/simulate.mjs` | Creates realistic businesses (shops, wholesalers, food, services…; Nigeria, Ghana, UK) with about a month of sales, credit sales, restocks, expenses, withdrawals and corrections, using Clario's real migrations in PGlite. Same seed → same business. |
 | `generator/intents.mjs` | The question types, tagged by app stage: which tools to call, and which answer case applies given the real results (including "not allowed" for staff). |

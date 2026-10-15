@@ -1,0 +1,157 @@
+// Runs Clario's own AI model on the phone (llama.rn), and answers one question:
+//   1. the model reads the question and picks lookups (tool calls);
+//   2. each lookup runs against Supabase as the signed-in person, so the
+//      database's role rules decide what the model may see;
+//   3. the model writes the answer from those results.
+// Nothing about the business leaves the phone except the lookups themselves,
+// which go to Clario's own database exactly as the app's screens do.
+import * as DocumentPicker from 'expo-document-picker';
+import { Directory, File, Paths } from 'expo-file-system';
+import { initLlama, type LlamaContext } from 'llama.rn';
+import { can, type Business } from '@/business/BusinessProvider';
+import { UserFacingError } from '@/lib/errors';
+import { phoneTimezone } from '@/lib/phoneTimezone';
+import { supabase } from '@/lib/supabase';
+import { cleanAnswer, DEFAULT_SYSTEM_PROMPT, parseToolCalls, systemMessage, type AskerRole, type ParsedCall } from './prompt';
+import { executeTool, localDay, ToolError, type Rpc } from './tools';
+import TOOLS from './tools.json';
+
+// ---------------------------------------------------------------- model file
+
+const MODEL_DIR = new Directory(Paths.document, 'clario-ai');
+const MODEL_FILE = new File(MODEL_DIR, 'clario.gguf');
+const MIN_MODEL_BYTES = 100_000_000; // anything smaller isn't a Clario model
+
+export function modelInstalled(): boolean {
+  return MODEL_FILE.exists && MODEL_FILE.size > MIN_MODEL_BYTES;
+}
+
+export function modelSizeMb(): number {
+  return Math.round(MODEL_FILE.size / 1e6);
+}
+
+// For testing: the person picks the Clario AI file they copied onto the phone.
+// (Customers will get it by an automatic download instead.)
+export async function importModelFromPhone(): Promise<'imported' | 'canceled'> {
+  const picked = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true, multiple: false });
+  if (picked.canceled) return 'canceled';
+  const asset = picked.assets[0];
+  const source = new File(asset.uri);
+  if (!asset.name.toLowerCase().endsWith('.gguf') || source.size < MIN_MODEL_BYTES) {
+    if (source.exists) source.delete();
+    throw new UserFacingError('That isn’t the Clario AI file. Pick the file ending in .gguf.');
+  }
+  await unloadModel();
+  if (!MODEL_DIR.exists) MODEL_DIR.create({ intermediates: true });
+  if (MODEL_FILE.exists) MODEL_FILE.delete();
+  source.move(MODEL_FILE);
+  return 'imported';
+}
+
+export async function removeModel(): Promise<void> {
+  await unloadModel();
+  if (MODEL_FILE.exists) MODEL_FILE.delete();
+}
+
+// ------------------------------------------------------------------- engine
+
+let loading: Promise<LlamaContext> | null = null;
+
+export function loadModel(): Promise<LlamaContext> {
+  if (!modelInstalled()) return Promise.reject(new UserFacingError('Add the Clario AI file first.'));
+  loading ??= initLlama({ model: MODEL_FILE.uri, n_ctx: 4096, n_gpu_layers: 99, use_mlock: false }).catch((e) => {
+    loading = null;
+    throw e;
+  });
+  return loading;
+}
+
+export async function unloadModel(): Promise<void> {
+  const current = loading;
+  loading = null;
+  if (current) await (await current.catch(() => null))?.release();
+}
+
+// The role the model was trained for. Managers who can see profit are answered
+// like owners; anyone else like staff. The database still decides every figure.
+function askerRole(business: Business): AskerRole {
+  if (business.role === 'owner') return 'owner';
+  if (business.role === 'manager' && can(business, 'finance.view_profit')) return 'owner';
+  return 'staff';
+}
+
+const supabaseRpc: Rpc = async (fn, args) => {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw error;
+  return data;
+};
+
+const MAX_LOOKUPS = 3;
+const SETTINGS = { jinja: true, tools: TOOLS, chat_template_kwargs: { enable_thinking: false }, n_predict: 200, temperature: 0 };
+
+export type Lookup = { name: string; ok: boolean };
+export type Answer = { text: string; lookups: Lookup[]; seconds: number };
+
+type Message = { role: string; content: string; tool_calls?: unknown[]; tool_call_id?: string };
+
+function callsFrom(result: { text: string; tool_calls?: { function: { name: string; arguments: string } }[] }): ParsedCall[] {
+  if (result.tool_calls?.length) {
+    return result.tool_calls.map((c) => {
+      try {
+        return { name: c.function.name, arguments: JSON.parse(c.function.arguments || '{}') as Record<string, unknown> };
+      } catch {
+        return { name: c.function.name, arguments: {} };
+      }
+    });
+  }
+  return parseToolCalls(result.text);
+}
+
+export async function ask(question: string, business: Business): Promise<Answer> {
+  const started = Date.now();
+  const context = await loadModel();
+  const now = new Date().toISOString();
+  const timezone = phoneTimezone() ?? business.timezone;
+  const toolCtx = { rpc: supabaseRpc, businessId: business.id, timezone, now, currency: business.currencyCode };
+
+  const messages: Message[] = [
+    { role: 'system', content: systemMessage(DEFAULT_SYSTEM_PROMPT, localDay(now, timezone), business.currencyCode, askerRole(business)) },
+    { role: 'user', content: question.trim() },
+  ];
+
+  const first = await context.completion({ ...SETTINGS, messages });
+  const calls = callsFrom(first).slice(0, MAX_LOOKUPS);
+  if (!calls.length) {
+    // The model answered without looking anything up; show it only if it quotes no figures.
+    const text = cleanAnswer(first.content ?? first.text);
+    return { text: /\d/.test(text) ? 'I couldn’t look that up. Try asking about sales, profit, stock, expenses or debts.' : text, lookups: [], seconds: (Date.now() - started) / 1000 };
+  }
+
+  const lookups: Lookup[] = [];
+  const results: unknown[] = [];
+  for (const call of calls) {
+    try {
+      if (!call.name) throw new ToolError('unreadable tool call');
+      results.push(await executeTool(call.name, call.arguments, toolCtx));
+      lookups.push({ name: call.name, ok: true });
+    } catch (e) {
+      const message = String((e as { message?: string })?.message ?? '');
+      if (/permission_denied/.test(message)) results.push({ error: 'not_allowed' });
+      else if (e instanceof ToolError) results.push({ error: 'invalid_request' });
+      else throw new UserFacingError('Clario couldn’t reach your records. Check your connection and try again.');
+      lookups.push({ name: call.name ?? 'unknown', ok: false });
+    }
+  }
+
+  const ids = calls.map((_, i) => `call_${i + 1}`);
+  messages.push(
+    {
+      role: 'assistant',
+      content: '',
+      tool_calls: calls.map((c, i) => ({ id: ids[i], type: 'function', function: { name: c.name ?? 'unknown', arguments: JSON.stringify(c.arguments) } })),
+    },
+    ...results.map((r, i) => ({ role: 'tool', tool_call_id: ids[i], content: JSON.stringify(r) })),
+  );
+  const second = await context.completion({ ...SETTINGS, messages });
+  return { text: cleanAnswer(second.content ?? second.text), lookups, seconds: (Date.now() - started) / 1000 };
+}

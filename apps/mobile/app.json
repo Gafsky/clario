@@ -7,7 +7,8 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.saadaiautomation.clario"
     },
     "android": {
       "adaptiveIcon": {
@@ -16,7 +17,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.saadaiautomation.clario"
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -40,11 +42,23 @@
       ],
       "expo-secure-store",
       "expo-web-browser",
-      "expo-localization"
+      "expo-localization",
+      [
+        "llama.rn",
+        {}
+      ],
+      "expo-document-picker"
     ],
     "scheme": "clario",
     "experiments": {
       "typedRoutes": true
+    },
+    "owner": "gafsky",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "4c95eb0b-1e08-4477-8a07-f592a0fd4e81"
+      }
     }
   }
 }
