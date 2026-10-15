@@ -68,7 +68,8 @@ export async function output(slug, folder, { weights = false } = {}) {
   const saved = [];
   for (const f of r.files ?? []) {
     // Results by default; the trained weights only when asked (--weights).
-    if (!/\.(jsonl|json|txt|log|md)$/.test(f.fileName) && !(weights && f.fileName.startsWith('adapter/'))) continue;
+    const isWeights = f.fileName.startsWith('adapter/') || f.fileName.endsWith('-q8_0.gguf');
+    if (!/\.(jsonl|json|txt|log|md)$/.test(f.fileName) && !(weights && isWeights)) continue;
     const res = await fetch(f.url);
     if (!res.ok) continue;
     const path = join(folder, ...f.fileName.split('/').filter((p) => p && p !== '..'));
