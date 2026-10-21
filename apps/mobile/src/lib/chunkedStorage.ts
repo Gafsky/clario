@@ -11,13 +11,24 @@ export type KeyValueBackend = {
 
 // 500 code points is at most 2,000 bytes of UTF-8, under the 2,048-byte limit.
 export const CHUNK_CODE_POINTS = 500;
-const HEAD_PREFIX = '\u0000clario-chunks:';
+// Plain printable text: Android's secure storage cuts a value off at a NUL
+// character, which broke sign-in there. Stored values are JSON (they start with
+// "{"), so this marker can't be mistaken for one.
+const HEAD_PREFIX = 'clario-chunks:v1:';
+// Written by earlier versions (still on some iPhones); read, never written.
+const LEGACY_HEAD_PREFIX = '\u0000clario-chunks:';
+
+function chunkCountOf(head: string | null): number | null {
+  if (head == null) return null;
+  for (const prefix of [HEAD_PREFIX, LEGACY_HEAD_PREFIX]) {
+    if (head.startsWith(prefix)) return Number(head.slice(prefix.length));
+  }
+  return null;
+}
 
 export function createChunkedStorage(backend: KeyValueBackend): KeyValueBackend {
   async function chunkCount(key: string): Promise<number | null> {
-    const head = await backend.getItem(key);
-    if (head == null || !head.startsWith(HEAD_PREFIX)) return null;
-    return Number(head.slice(HEAD_PREFIX.length));
+    return chunkCountOf(await backend.getItem(key));
   }
 
   async function removeItem(key: string) {
@@ -29,8 +40,8 @@ export function createChunkedStorage(backend: KeyValueBackend): KeyValueBackend 
   return {
     async getItem(key) {
       const head = await backend.getItem(key);
-      if (head == null || !head.startsWith(HEAD_PREFIX)) return head;
-      const count = Number(head.slice(HEAD_PREFIX.length));
+      const count = chunkCountOf(head);
+      if (count == null) return head;
       const parts = await Promise.all(Array.from({ length: count }, (_, i) => backend.getItem(`${key}.${i}`)));
       // A missing piece means the stored value is damaged: treat it as absent.
       return parts.some((p) => p == null) ? null : parts.join('');
