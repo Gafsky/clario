@@ -122,7 +122,10 @@ for M in MODELS:
     log(name, "merged in", round(time.time() - t), "s")
 
     f16 = f"/tmp/{name}-f16.gguf"
-    sh([sys.executable, "/tmp/llama.cpp/convert_hf_to_gguf.py", merged, "--outtype", "f16", "--outfile", f16])
+    # --no-mtp: merging Clario's training drops Qwen's extra speed-up (MTP) layer, but the
+    # config still declares it; without this flag the phone engine refuses the file
+    # ("tensor blk.24.attn_norm.weight not found").
+    sh([sys.executable, "/tmp/llama.cpp/convert_hf_to_gguf.py", merged, "--outtype", "f16", "--no-mtp", "--outfile", f16])
     for quant in M.get("quants", ["Q4_K_M"]):
       t = time.time()
       tag = f"{name}-{quant.lower()}"
