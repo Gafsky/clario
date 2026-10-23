@@ -18,8 +18,18 @@ import TOOLS from './tools.json';
 
 // ---------------------------------------------------------------- model file
 
+// The AI file this version of the app uses. Each file is named by its version,
+// so an app update that changes the AI fetches the new one and removes the old.
+export const AI_MODEL = {
+  version: 'v2-0.8b-q8_0',
+  bytes: 811_843_200,
+  // Where the app downloads it from (null until it is hosted).
+  url: null as string | null,
+};
+
 const MODEL_DIR = new Directory(Paths.document, 'clario-ai');
-const MODEL_FILE = new File(MODEL_DIR, 'clario.gguf');
+const MODEL_FILE = new File(MODEL_DIR, `clario-${AI_MODEL.version}.gguf`);
+const PARTIAL_FILE = new File(Paths.cache, `clario-${AI_MODEL.version}.part`);
 const MIN_MODEL_BYTES = 100_000_000; // anything smaller isn't a Clario model
 
 export function modelInstalled(): boolean {
@@ -28,6 +38,59 @@ export function modelInstalled(): boolean {
 
 export function modelSizeMb(): number {
   return Math.round(MODEL_FILE.size / 1e6);
+}
+
+// Removes AI files from earlier versions (they can't be used and take space).
+export function removeOldModels(): void {
+  try {
+    if (!MODEL_DIR.exists) return;
+    for (const item of MODEL_DIR.list()) {
+      if (item instanceof File && item.uri !== MODEL_FILE.uri) item.delete();
+    }
+  } catch (e) {
+    console.warn('[assistant] cleaning old AI files failed', e);
+  }
+}
+
+export type DownloadProgress = { receivedMb: number; totalMb: number; fraction: number };
+export type ModelDownload = { done: Promise<void>; pause: () => Promise<void>; cancel: () => void };
+
+// Downloads the AI file inside the app, with progress. It's written to a
+// temporary file first and only becomes the AI file once complete and the
+// right size, so an interrupted download is never mistaken for a good one.
+export function downloadModel(onProgress: (p: DownloadProgress) => void): ModelDownload {
+  if (!AI_MODEL.url) throw new UserFacingError('The AI download isn’t available in this version yet.');
+  if (PARTIAL_FILE.exists) PARTIAL_FILE.delete();
+  const task = File.createDownloadTask(AI_MODEL.url, PARTIAL_FILE, {
+    onProgress: ({ bytesWritten, totalBytes }) => {
+      const total = totalBytes > 0 ? totalBytes : AI_MODEL.bytes;
+      onProgress({ receivedMb: Math.round(bytesWritten / 1e6), totalMb: Math.round(total / 1e6), fraction: Math.min(1, bytesWritten / total) });
+    },
+  });
+  const done = (async () => {
+    try {
+      await task.downloadAsync();
+    } catch (e) {
+      throw new UserFacingError('The download stopped. Check your connection and tap Download again.');
+    }
+    if (!PARTIAL_FILE.exists || PARTIAL_FILE.size !== AI_MODEL.bytes) {
+      if (PARTIAL_FILE.exists) PARTIAL_FILE.delete();
+      throw new UserFacingError('The download didn’t finish properly. Tap Download to try again.');
+    }
+    await unloadModel();
+    if (!MODEL_DIR.exists) MODEL_DIR.create({ intermediates: true });
+    if (MODEL_FILE.exists) MODEL_FILE.delete();
+    PARTIAL_FILE.move(MODEL_FILE);
+    removeOldModels();
+  })();
+  return {
+    done,
+    pause: () => task.pauseAsync().then(() => undefined),
+    cancel: () => {
+      task.cancel();
+      if (PARTIAL_FILE.exists) PARTIAL_FILE.delete();
+    },
+  };
 }
 
 // For testing: the person picks the Clario AI file they copied onto the phone.

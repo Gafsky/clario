@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { ask, importModelFromPhone, modelInstalled, modelSizeMb, removeModel, StageError, type Answer } from '@/features/assistant/engine';
+import { AI_MODEL, ask, importModelFromPhone, modelSizeMb, removeModel, StageError, type Answer } from '@/features/assistant/engine';
+import { cancelModelDownload, refreshModelState, startModelDownload, useModelDownload } from '@/features/assistant/useModelDownload';
 import { can, useCurrentBusiness } from '@/business/BusinessProvider';
 import { messageFor } from '@/lib/errors';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -26,7 +27,8 @@ const SUGGESTIONS = ['How did I do this week?', 'What should I restock?', 'Who o
 export default function Assistant() {
   const business = useCurrentBusiness();
   const { colors } = useTheme();
-  const [installed, setInstalled] = useState(modelInstalled);
+  const download = useModelDownload();
+  const installed = download.status === 'installed';
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -49,7 +51,7 @@ export default function Assistant() {
     setImporting(true);
     setImportError(null);
     try {
-      if ((await importModelFromPhone()) === 'imported') setInstalled(true);
+      if ((await importModelFromPhone()) === 'imported') refreshModelState();
     } catch (e) {
       setImportError(messageFor(e, 'The file couldn’t be added. Check there’s at least 2 GB free and try again.'));
     } finally {
@@ -78,6 +80,9 @@ export default function Assistant() {
   }
 
   if (!installed) {
+    const sizeMb = Math.round(AI_MODEL.bytes / 1e6);
+    const p = download.progress;
+    const downloading = download.status === 'downloading';
     return (
       <Screen>
         <Text variant="title" accessibilityRole="header">
@@ -85,10 +90,29 @@ export default function Assistant() {
         </Text>
         <StateView
           icon={ChatCircle}
-          title="Add Clario’s AI to this phone"
-          body="Test version: pick the Clario AI file (ending in .gguf) you copied onto this phone. It runs on the phone itself, so your questions don’t go to anyone else."
-          action={importing ? undefined : { label: 'Choose the AI file', onPress: addModel }}
+          title={downloading ? 'Getting Clario’s AI ready' : 'Get Clario’s AI on this phone'}
+          body={
+            downloading
+              ? 'You can keep using the rest of Clario while this downloads.'
+              : `A one-time download of ${sizeMb} MB, best on Wi-Fi. Clario’s AI then runs on this phone, so your questions don’t go to anyone else.`
+          }
+          action={!downloading && AI_MODEL.url && !importing ? { label: `Download (${sizeMb} MB)`, onPress: startModelDownload } : undefined}
         />
+        {downloading && (
+          <View style={styles.progressBlock} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round((p?.fraction ?? 0) * 100) }}>
+            <View style={[styles.track, { backgroundColor: colors.sunken }]}>
+              <View style={[styles.fill, { backgroundColor: colors.brand, width: `${Math.round((p?.fraction ?? 0) * 100)}%` }]} />
+            </View>
+            <Text variant="caption" tone="muted">
+              {p ? `${p.receivedMb} of ${p.totalMb} MB · ${Math.round(p.fraction * 100)}%` : 'Starting…'}
+            </Text>
+            <Button label="Cancel download" variant="quiet" onPress={cancelModelDownload} />
+          </View>
+        )}
+        {download.error && <Notice tone="error" title={download.error} />}
+        {!downloading && (
+          <Button label={AI_MODEL.url ? 'Have the file already? Choose it' : 'Choose the AI file'} variant={AI_MODEL.url ? 'quiet' : 'primary'} onPress={addModel} disabled={importing} />
+        )}
         {importing && <Notice title="Adding the AI file…">This can take a minute for a large file. Keep the app open.</Notice>}
         {importError && <Notice tone="error" title={importError} />}
       </Screen>
@@ -192,7 +216,7 @@ export default function Assistant() {
           onPress={async () => {
             await removeModel();
             setTurns([]);
-            setInstalled(false);
+            refreshModelState();
           }}
         />
       </View>
@@ -226,4 +250,7 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 16, minHeight: 44, fontFamily: fonts.regular },
   send: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   manage: { marginTop: space[6], gap: space[1], alignItems: 'flex-start' },
+  progressBlock: { gap: space[2] },
+  track: { height: 8, borderRadius: radius.pill, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: radius.pill },
 });
