@@ -38,15 +38,25 @@ sh(f"cmake --build /tmp/llama.cpp/build --target llama-server -j {os.cpu_count()
 
 PORT = 8092
 server = subprocess.Popen(
-    ["/tmp/llama.cpp/build/bin/llama-server", "-m", gguf, "--port", str(PORT), "-c", "4096", "-t", str(os.cpu_count()), "--jinja", "--no-webui"],
-    stdout=open("/tmp/server.log", "w"), stderr=subprocess.STDOUT,
+    ["/tmp/llama.cpp/build/bin/llama-server", "-m", gguf, "--port", str(PORT), "-c", "4096", "-t", str(os.cpu_count()), "--jinja"],
+    stdout=open("/tmp/server.log", "w", buffering=1), stderr=subprocess.STDOUT,
 )
+ready = False
 for _ in range(180):
+    if server.poll() is not None:
+        break
     try:
         urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=2)
+        ready = True
         break
     except Exception:
         time.sleep(2)
+# If the engine can't even start, its own messages are the finding: stop here.
+if not ready:
+    log("SERVER DID NOT START (exit code", server.poll(), ")")
+    log(open("/tmp/server.log").read()[-6000:])
+    sys.exit(0)
+log("server ready")
 
 
 def post(path, body):

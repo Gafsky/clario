@@ -5,6 +5,7 @@
 # 4-bit (Q4_K_M), then answer the same held-back questions with llama.cpp itself
 # and record file size and speed. Outputs in /kaggle/working:
 #   <name>-q4_k_m.gguf, predictions_<name>_q4.jsonl, phone_metrics.json, phone_log.txt
+import urllib.error
 import base64, glob, gzip, json, os, re, subprocess, sys, time, urllib.request
 
 T0 = time.time()
@@ -24,6 +25,7 @@ def sh(cmd, **kw):
     return subprocess.run(cmd, shell=isinstance(cmd, str), check=True, **kw)
 
 
+LLAMA_REF = __LLAMA_REF__
 MODELS = __MODELS__  # [{"name", "base", "kernel_slug"}]
 CFG = __CONFIG__
 DATA = json.loads(gzip.decompress(base64.b64decode("__DATA__")).decode("utf-8"))
@@ -41,7 +43,9 @@ from peft import PeftModel
 log("torch", torch.__version__, "| transformers", transformers.__version__, "| cpus", os.cpu_count())
 
 # llama.cpp: converter + quantizer + server (CPU build).
-sh("git clone --depth 1 https://github.com/ggml-org/llama.cpp /tmp/llama.cpp")
+# The converter and engine must be the same llama.cpp release the app (llama.rn) bundles,
+# or the phone cannot open the file.
+sh(f"git clone --depth 1 --branch {LLAMA_REF} https://github.com/ggml-org/llama.cpp /tmp/llama.cpp")
 sh([sys.executable, "-m", "pip", "install", "-q", "/tmp/llama.cpp/gguf-py"])
 sh("cmake -S /tmp/llama.cpp -B /tmp/llama.cpp/build -DGGML_CUDA=OFF -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release > /dev/null")
 sh(f"cmake --build /tmp/llama.cpp/build --target llama-quantize llama-server -j {os.cpu_count()} > /dev/null")
@@ -127,43 +131,63 @@ for M in MODELS:
       size_mb = round(os.path.getsize(q4) / 1e6)
       log(tag, "size:", size_mb, "MB")
 
-      # Answer the held-back questions with llama.cpp, prompts rendered exactly as in training.
+      # Answer the held-back questions the way the phone does: llama.cpp's own
+      # chat template (--jinja) and tool-call parser, same messages and settings.
       port = 8091
-      server = subprocess.Popen([f"{BIN}/llama-server", "-m", q4, "--port", str(port), "-c", "4096", "-t", str(os.cpu_count()), "--no-webui"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-      for _ in range(120):
+      server = subprocess.Popen([f"{BIN}/llama-server", "-m", q4, "--port", str(port), "-c", "4096", "-t", str(os.cpu_count()), "--jinja"],
+                                stdout=open(f"/tmp/{tag}-server.log", "w", buffering=1), stderr=subprocess.STDOUT)
+      ready = False
+      for _ in range(180):
+          if server.poll() is not None:
+              break
           try:
               urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2)
+              ready = True
               break
           except Exception:
               time.sleep(2)
+      if not ready:
+          log(tag, "ENGINE COULD NOT LOAD THE FILE:\n" + open(f"/tmp/{tag}-server.log").read()[-4000:])
+          metrics["models"][tag] = {"base": base, "quant": quant, "size_mb": size_mb, "loads": False}
+          continue
 
-      def complete(prompt):
-          body = json.dumps({"prompt": prompt, "n_predict": CFG["max_new_tokens"], "temperature": 0, "cache_prompt": True}).encode()
-          req = urllib.request.Request(f"http://127.0.0.1:{port}/completion", data=body, headers={"Content-Type": "application/json"})
-          r = json.loads(urllib.request.urlopen(req, timeout=600).read())
-          return r["content"], r.get("timings", {})
+      SETTINGS = {"tools": TOOLS, "chat_template_kwargs": {"enable_thinking": False}, "max_tokens": CFG["max_new_tokens"], "temperature": 0}
 
-      def render(messages, gen_prompt=False):
-          return tok.apply_chat_template(for_template(messages), tools=TOOLS, tokenize=False, add_generation_prompt=gen_prompt, enable_thinking=False)
+      def chat(messages):
+          body = json.dumps({"messages": messages, **SETTINGS}).encode()
+          req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", data=body, headers={"Content-Type": "application/json"})
+          try:
+              r = json.loads(urllib.request.urlopen(req, timeout=900).read())
+              return r["choices"][0]["message"], r.get("timings", {}), None
+          except urllib.error.HTTPError as e:
+              return None, {}, f"HTTP {e.code}: {e.read().decode()[:400]}"
 
-      speeds, prefill = [], []
+      speeds, prefill, failures = [], [], 0
       with open(os.path.join(OUT, f"predictions_{tag}.jsonl"), "w") as f:
           for n, ex in enumerate(EVAL):
               msgs = ex["messages"]
-              first, t1 = complete(render(msgs[:2], gen_prompt=True))
-              answer, t2 = complete(render(msgs[: len(msgs) - 1], gen_prompt=True))
+              m1, t1, e1 = chat(msgs[:2])
+              m2, t2, e2 = chat(msgs[: len(msgs) - 1]) if not e1 else (None, {}, None)
+              if e1 or e2:
+                  failures += 1
+                  log(f"[{tag}] {ex['id']} FAILED:", e1 or e2)
+                  continue
               for tm in (t1, t2):
                   if tm.get("predicted_per_second"):
                       speeds.append(tm["predicted_per_second"])
                   if tm.get("prompt_per_second"):
                       prefill.append(tm["prompt_per_second"])
-              f.write(json.dumps({"id": ex["id"], "tool_calls": parse_calls(first), "answer": strip_think(answer)}) + "\n")
+              calls = [{"name": c["function"]["name"], "arguments": json.loads(c["function"]["arguments"] or "{}")} for c in (m1.get("tool_calls") or [])]
+              if not calls:
+                  calls = parse_calls(m1.get("content") or "")
+              answer = strip_think(m2.get("content") or "")
+              f.write(json.dumps({"id": ex["id"], "tool_calls": calls, "answer": answer}) + "\n")
               if n < 3:
-                  log(f"[{tag}] Q:", msgs[1]["content"], "| calls:", json.dumps(parse_calls(first)), "| A:", strip_think(answer))
+                  log(f"[{tag}] Q:", msgs[1]["content"], "| calls:", json.dumps(calls), "| A:", answer)
       server.terminate()
       server.wait()
       med = lambda xs: sorted(xs)[len(xs) // 2] if xs else None
-      metrics["models"][tag] = {"base": base, "quant": quant, "size_mb": size_mb, "cpu_tokens_per_s_median": med(speeds), "cpu_prompt_tokens_per_s_median": med(prefill), "seconds": round(time.time() - t)}
+      metrics["models"][tag] = {"base": base, "quant": quant, "size_mb": size_mb, "loads": True, "failures": failures, "llama_cpp": LLAMA_REF, "cpu_tokens_per_s_median": med(speeds), "cpu_prompt_tokens_per_s_median": med(prefill), "seconds": round(time.time() - t)}
       log(tag, json.dumps(metrics["models"][tag]))
     os.remove(f16)
 

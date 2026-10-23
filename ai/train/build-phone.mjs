@@ -13,10 +13,15 @@ export const MODELS = [
   { name: 'clario-0.8b', base: 'Qwen/Qwen3.5-0.8B', kernel_slug: 'clario-train-0-8b', quants: ['Q4_K_M', 'Q8_0'] },
 ];
 const CONFIG = { eval_n: 48, max_new_tokens: 160 };
+// The llama.cpp release bundled with the app's llama.rn: convert and test with exactly that.
+const versions = readFileSync(join(here, '..', '..', 'apps', 'mobile', 'node_modules', 'llama.rn', 'vendor', 'VERSIONS'), 'utf8');
+const LLAMA_REF = /^LLAMA_CPP_REF=(\S+)/m.exec(versions)?.[1];
+if (!LLAMA_REF) throw new Error('llama.cpp version not found in llama.rn');
 const script = readFileSync(join(here, 'phone_template.py'), 'utf8')
+  .replace('__LLAMA_REF__', JSON.stringify(LLAMA_REF))
   .replace('__MODELS__', JSON.stringify(MODELS))
   .replace('__CONFIG__', JSON.stringify(CONFIG))
   .replace('__DATA__', gzipSync(JSON.stringify(data), { level: 9 }).toString('base64'));
 mkdirSync(join(here, 'out'), { recursive: true });
 writeFileSync(join(here, 'out', 'clario_phone.py'), script);
-console.log(`clario_phone.py: ${MODELS.map((m) => m.name).join(', ')}, ${data.eval.length} eval, ${Math.round(script.length / 1024)} KB`);
+console.log(`clario_phone.py (llama.cpp ${LLAMA_REF}): ${MODELS.map((m) => m.name).join(', ')}, ${data.eval.length} eval, ${Math.round(script.length / 1024)} KB`);
