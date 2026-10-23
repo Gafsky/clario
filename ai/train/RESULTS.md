@@ -58,3 +58,16 @@ are not re-scored against this one. Scorer fix the same day: a comma after a fig
 
 Q4_K_M had one garbled answer ("you lose ₦6,432.36" for a ₦6,432.36 profit), so **Q8_0 is the phone candidate**.
 Training ~1 h 56 min T4; phone check ~28 min CPU (no GPU quota). Files: Kaggle `clario-phone-check` output.
+
+## Phone engine fix — 2026-10-23
+
+Testers' Android app answered every question with "Clario couldn't answer that". Cause: the engine inside the
+app (llama.rn 0.13.0-rc.7 → llama.cpp b11385) could not open the GGUF ("tensor blk.24.attn_norm.weight not
+found"): merging the LoRA drops Qwen3.5's MTP layer while the config still declares it. Fix: convert with
+llama.rn's own llama.cpp version and `--no-mtp`. Verified with llama-server b11385 `--jinja`
+`/v1/chat/completions`, the same chat-template and tool-call path as the app:
+
+| Version | Size | Opens in app engine | Right tool & details | Made-up | Leaks | Same figures | Note |
+|---|---|---|---|---|---|---|---|
+| 0.8B v2 Q4_K_M | 529 MB | yes | 100% | 0 | 0 | 48/48 | one "Good news!" on a down day |
+| **0.8B v2 Q8_0** | **812 MB** | **yes** | **100%** | **0** | **0** | **48/48** | **ships to testers** |
