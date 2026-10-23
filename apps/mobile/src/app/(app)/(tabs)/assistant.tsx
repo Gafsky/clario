@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { ask, importModelFromPhone, modelInstalled, modelSizeMb, removeModel, type Answer } from '@/features/assistant/engine';
+import { ask, importModelFromPhone, modelInstalled, modelSizeMb, removeModel, StageError, type Answer } from '@/features/assistant/engine';
 import { can, useCurrentBusiness } from '@/business/BusinessProvider';
 import { messageFor } from '@/lib/errors';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -8,7 +8,7 @@ import { fonts, radius, space } from '@/theme/tokens';
 import { Button, LogoMark, Notice, Screen, StateView, Text } from '@/ui';
 import { ArrowRight, ChatCircle, LockSimple } from '@/ui/icons';
 
-type Turn = { id: number; question: string; answer?: Answer; error?: string };
+type Turn = { id: number; question: string; answer?: Answer; error?: string; detail?: string };
 
 // What each lookup is called on screen.
 const LOOKUP_LABEL: Record<string, string> = {
@@ -68,8 +68,10 @@ export default function Assistant() {
       const answer = await ask(question, business);
       setTurns((t) => t.map((x) => (x.id === id ? { ...x, answer } : x)));
     } catch (e) {
-      const error = messageFor(e, 'Clario couldn’t answer that. Try again.');
-      setTurns((t) => t.map((x) => (x.id === id ? { ...x, error } : x)));
+      // Test version: say which step failed and show the engine's own message, so testers can report it.
+      const error = e instanceof StageError ? `Clario couldn’t answer that: something went wrong while ${e.stage}.` : messageFor(e, 'Clario couldn’t answer that. Try again.');
+      const detail = e instanceof StageError ? e.detail : undefined;
+      setTurns((t) => t.map((x) => (x.id === id ? { ...x, error, detail } : x)));
     } finally {
       setBusy(false);
     }
@@ -160,9 +162,16 @@ export default function Assistant() {
                 </Text>
               </>
             ) : turn.error ? (
-              <Text variant="body" tone="loss">
-                {turn.error}
-              </Text>
+              <>
+                <Text variant="body" tone="loss">
+                  {turn.error}
+                </Text>
+                {turn.detail && (
+                  <Text variant="caption" tone="muted" selectable>
+                    Details for Clario’s team (test version): {turn.detail}
+                  </Text>
+                )}
+              </>
             ) : (
               <Text variant="body" tone="muted" accessibilityLiveRegion="polite">
                 {turn.id === 1 ? 'Getting Clario ready, then checking your records…' : 'Checking your records…'}

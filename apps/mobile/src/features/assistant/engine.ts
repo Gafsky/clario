@@ -55,15 +55,63 @@ export async function removeModel(): Promise<void> {
 
 // ------------------------------------------------------------------- engine
 
+// Which step of answering failed, with the engine's own message. The test
+// version shows these so a tester can report exactly what went wrong.
+export type Stage = 'starting the AI' | 'reading your question' | 'checking your records' | 'writing the answer';
+export class StageError extends Error {
+  constructor(
+    readonly stage: Stage,
+    readonly detail: string,
+  ) {
+    super(`Failed while ${stage}: ${detail}`);
+  }
+}
+const detailOf = (e: unknown) => String((e as { message?: string })?.message ?? e).slice(0, 300);
+
 let loading: Promise<LlamaContext> | null = null;
+let useGpu = true;
+
+// Uses the phone's graphics chip where llama.rn supports it; if starting that
+// way fails (unsupported or buggy GPU drivers), starts on the main processor.
+async function start(): Promise<LlamaContext> {
+  const path = MODEL_FILE.uri.replace(/^file:\/\//, '');
+  if (useGpu) {
+    try {
+      return await initLlama({ model: path, n_ctx: 4096, n_gpu_layers: 99, use_mlock: false });
+    } catch (e) {
+      console.warn('[assistant] GPU start failed, using CPU', e);
+      useGpu = false;
+    }
+  }
+  return initLlama({ model: path, n_ctx: 4096, n_gpu_layers: 0, use_mlock: false });
+}
 
 export function loadModel(): Promise<LlamaContext> {
   if (!modelInstalled()) return Promise.reject(new UserFacingError('Add the Clario AI file first.'));
-  loading ??= initLlama({ model: MODEL_FILE.uri, n_ctx: 4096, n_gpu_layers: 99, use_mlock: false }).catch((e) => {
+  loading ??= start().catch((e) => {
     loading = null;
-    throw e;
+    throw new StageError('starting the AI', detailOf(e));
   });
   return loading;
+}
+
+// A completion; if it fails while using the graphics chip, restarts on the
+// main processor and tries once more.
+async function complete(params: Record<string, unknown>, stage: Stage) {
+  try {
+    return await (await loadModel()).completion(params);
+  } catch (e) {
+    if (e instanceof StageError) throw e;
+    if (!useGpu) throw new StageError(stage, detailOf(e));
+    console.warn('[assistant] completion failed on GPU, retrying on CPU', e);
+    await unloadModel();
+    useGpu = false;
+    try {
+      return await (await loadModel()).completion(params);
+    } catch (e2) {
+      throw e2 instanceof StageError ? e2 : new StageError(stage, detailOf(e2));
+    }
+  }
 }
 
 export async function unloadModel(): Promise<void> {
@@ -109,7 +157,7 @@ function callsFrom(result: { text: string; tool_calls?: { function: { name: stri
 
 export async function ask(question: string, business: Business): Promise<Answer> {
   const started = Date.now();
-  const context = await loadModel();
+  await loadModel();
   const now = new Date().toISOString();
   const timezone = phoneTimezone() ?? business.timezone;
   const toolCtx = { rpc: supabaseRpc, businessId: business.id, timezone, now, currency: business.currencyCode };
@@ -119,7 +167,7 @@ export async function ask(question: string, business: Business): Promise<Answer>
     { role: 'user', content: question.trim() },
   ];
 
-  const first = await context.completion({ ...SETTINGS, messages });
+  const first = await complete({ ...SETTINGS, messages }, 'reading your question');
   const calls = callsFrom(first).slice(0, MAX_LOOKUPS);
   if (!calls.length) {
     // The model answered without looking anything up; show it only if it quotes no figures.
@@ -138,7 +186,7 @@ export async function ask(question: string, business: Business): Promise<Answer>
       const message = String((e as { message?: string })?.message ?? '');
       if (/permission_denied/.test(message)) results.push({ error: 'not_allowed' });
       else if (e instanceof ToolError) results.push({ error: 'invalid_request' });
-      else throw new UserFacingError('Clario couldn’t reach your records. Check your connection and try again.');
+      else throw new StageError('checking your records', `${call.name}: ${detailOf(e)}`);
       lookups.push({ name: call.name ?? 'unknown', ok: false });
     }
   }
@@ -152,6 +200,6 @@ export async function ask(question: string, business: Business): Promise<Answer>
     },
     ...results.map((r, i) => ({ role: 'tool', tool_call_id: ids[i], content: JSON.stringify(r) })),
   );
-  const second = await context.completion({ ...SETTINGS, messages });
+  const second = await complete({ ...SETTINGS, messages }, 'writing the answer');
   return { text: cleanAnswer(second.content ?? second.text), lookups, seconds: (Date.now() - started) / 1000 };
 }
