@@ -71,3 +71,14 @@ llama.rn's own llama.cpp version and `--no-mtp`. Verified with llama-server b113
 |---|---|---|---|---|---|---|---|
 | 0.8B v2 Q4_K_M | 529 MB | yes | 100% | 0 | 0 | 48/48 | one "Good news!" on a down day |
 | **0.8B v2 Q8_0** | **812 MB** | **yes** | **100%** | **0** | **0** | **48/48** | **ships to testers** |
+
+## Smaller phone files — 2026-10-24 (app engine b11385, chat path)
+
+| Version | Size | Right tool | Made-up | Leaks | Same figures | Verdict |
+|---|---|---|---|---|---|---|
+| Q4_K_M (in the tester app) | 529 MB | 100% | 0 | 0 | 48/48 | keep |
+| IQ4_XS | 506 MB | 100% | 0 | 0 | 47/48 (left out "down by") | only 4% smaller |
+| Q4_K_S | 505 MB | 100% | 0 | 0 | 47/48 (same) | only 4% smaller |
+| Q3_K_M | 466 MB | 92% | 0 | 0 | 45/48, one garbled answer | too inaccurate |
+
+About half of the 0.8B model is its 248k-token vocabulary table, so shrinking the numbers further buys little.
