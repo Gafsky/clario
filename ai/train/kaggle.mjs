@@ -68,7 +68,7 @@ export async function output(slug, folder, { weights = false } = {}) {
   const saved = [];
   for (const f of r.files ?? []) {
     // Results by default; the trained weights only when asked (--weights).
-    const isWeights = f.fileName.startsWith('adapter/') || f.fileName.endsWith('-q8_0.gguf');
+    const isWeights = f.fileName.startsWith('adapter/') || f.fileName.endsWith('.gguf');
     if (!/\.(jsonl|json|txt|log|md)$/.test(f.fileName) && !(weights && isWeights)) continue;
     const res = await fetch(f.url);
     if (!res.ok) continue;

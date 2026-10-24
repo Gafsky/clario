@@ -21,10 +21,10 @@ import TOOLS from './tools.json';
 // The AI file this version of the app uses. Each file is named by its version,
 // so an app update that changes the AI fetches the new one and removes the old.
 export const AI_MODEL = {
-  version: 'v2-0.8b-q8_0',
-  bytes: 811_843_200,
-  // Where the app downloads it from (null until it is hosted).
-  url: null as string | null,
+  version: 'v2-0.8b-q4_k_m',
+  bytes: 529_297_024,
+  // Where the app downloads it from (Clario's model page on Hugging Face).
+  url: 'https://huggingface.co/Gafsky/clario-ai/resolve/main/clario-0.8b-q4_k_m.gguf' as string | null,
 };
 
 const MODEL_DIR = new Directory(Paths.document, 'clario-ai');
