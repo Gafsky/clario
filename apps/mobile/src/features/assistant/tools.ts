@@ -20,6 +20,10 @@ export type ToolContext = {
   timezone: string; // the phone's time zone
   now: string; // ISO timestamp
   currency: CurrencyCode;
+  // Whether this person may see buying costs (products.view_cost). The database
+  // hides them either way; this only lets the tool say "not allowed" instead of
+  // a blank that looks like "never entered".
+  canSeeCosts: boolean;
 };
 
 export class ToolError extends Error {}
@@ -61,7 +65,7 @@ const valueOf = (r: unknown): unknown => {
 };
 
 export async function executeTool(name: string, args: Record<string, unknown>, ctx: ToolContext): Promise<unknown> {
-  const { rpc, businessId, timezone, now, currency } = ctx;
+  const { rpc, businessId, timezone, now, currency, canSeeCosts } = ctx;
   const money = (v: unknown) => (v == null ? null : formatMoney(Number(v), currency));
 
   const summary = async (period: string) =>
@@ -148,8 +152,8 @@ export async function executeTool(name: string, args: Record<string, unknown>, c
         price: money(r.selling_price_minor),
         stock: r.track_stock ? num(r.stock_quantity) : null,
         alert_at: num(r.low_stock_threshold),
-        buying_cost: money(r.unit_cost_minor),
-        profit_each: r.unit_cost_minor == null ? null : money(Number(r.selling_price_minor) - Number(r.unit_cost_minor)),
+        buying_cost: canSeeCosts ? money(r.unit_cost_minor) : 'not_allowed',
+        profit_each: !canSeeCosts ? 'not_allowed' : r.unit_cost_minor == null ? null : money(Number(r.selling_price_minor) - Number(r.unit_cost_minor)),
       }));
     }
     default:

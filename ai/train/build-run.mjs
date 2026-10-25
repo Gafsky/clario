@@ -26,7 +26,7 @@ export const CONFIG = {
   eval_n: 48, // held-back conversations answered by the trained model
   base_n: 0, // untrained model's answers (16 were collected in run 1)
   max_new_tokens: 160,
-  train_budget_s: 3 * 3600, // hard stop well inside the free weekly GPU time
+  train_budget_s: 5 * 3600, // hard stop well inside the free weekly GPU time (30 h)
 };
 
 const b64 = gzipSync(JSON.stringify(data), { level: 9 }).toString('base64');

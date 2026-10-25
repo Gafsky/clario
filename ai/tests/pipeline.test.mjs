@@ -93,7 +93,7 @@ test('owners get real figures; staff are refused restricted ones', () => {
   // The database itself hides buying costs from staff, not just the answer.
   for (const e of examples.filter((x) => x.role === 'staff' && x.intent.startsWith('product_'))) {
     for (const m of e.messages.filter((x) => x.role === 'tool')) {
-      for (const p of JSON.parse(m.content)) assert.equal(p.buying_cost, null);
+      for (const p of JSON.parse(m.content)) assert.equal(p.buying_cost, 'not_allowed');
     }
   }
 });

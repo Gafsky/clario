@@ -90,7 +90,7 @@ export function fill(template, values) {
 // ---------------------------------------------------------------------------
 // Running the tools as a person
 
-async function runTool(db, user, biz, call, now) {
+async function runTool(db, user, biz, call, now, role) {
   try {
     return await as(db, user, (tx) =>
       executeTool(call.name, call.args, {
@@ -99,6 +99,7 @@ async function runTool(db, user, biz, call, now) {
         timezone: biz.timezone,
         now,
         currency: biz.currency,
+        canSeeCosts: role === 'owner', // staff lack products.view_cost
       }),
     );
   } catch (err) {
@@ -153,7 +154,7 @@ export async function buildExamples({ db, seeds, voice, now, maxStage = Infinity
           }
           const calls = intent.plan(slots);
           const results = [];
-          for (const call of calls) results.push(await runTool(db, biz[role], biz, call, now));
+          for (const call of calls) results.push(await runTool(db, biz[role], biz, call, now, role));
           const { variant, values = {} } = intent.answer(results, { role });
           const answers = voice.intents[intent.id].answers?.[variant] ?? [];
           if (!answers.length) {

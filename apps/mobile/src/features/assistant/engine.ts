@@ -223,7 +223,7 @@ export async function ask(question: string, business: Business): Promise<Answer>
   await loadModel();
   const now = new Date().toISOString();
   const timezone = phoneTimezone() ?? business.timezone;
-  const toolCtx = { rpc: supabaseRpc, businessId: business.id, timezone, now, currency: business.currencyCode };
+  const toolCtx = { rpc: supabaseRpc, businessId: business.id, timezone, now, currency: business.currencyCode, canSeeCosts: can(business, 'products.view_cost') };
 
   const messages: Message[] = [
     { role: 'system', content: systemMessage(DEFAULT_SYSTEM_PROMPT, localDay(now, timezone), business.currencyCode, askerRole(business)) },

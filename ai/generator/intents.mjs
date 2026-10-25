@@ -158,7 +158,7 @@ export const intents = [
     answer: ([found], { role }) => {
       if (!found.length) return { variant: 'not_found' };
       const p = found[0];
-      if (role === 'staff') return { variant: 'not_allowed' }; // costs are hidden from staff by the database too
+      if (p.buying_cost === 'not_allowed') return { variant: 'not_allowed' }; // the tool says so; the database hides the cost too
       if (p.buying_cost == null) return { variant: 'cost_unknown', values: { product: p.product } };
       return { variant: 'known', values: { product: p.product, price: p.price, cost: p.buying_cost, profit_each: p.profit_each } };
     },

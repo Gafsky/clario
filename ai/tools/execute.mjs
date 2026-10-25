@@ -17,6 +17,6 @@ export const sqlRpc = (query) => async (fn, args) => {
   return (await query(sql, keys.map((k) => args[k]))).rows;
 };
 
-export function executeTool(name, args, { query, businessId, timezone, now, currency }) {
-  return run(name, args, { rpc: sqlRpc(query), businessId, timezone, now: new Date(now).toISOString(), currency });
+export function executeTool(name, args, { query, businessId, timezone, now, currency, canSeeCosts }) {
+  return run(name, args, { rpc: sqlRpc(query), businessId, timezone, now: new Date(now).toISOString(), currency, canSeeCosts });
 }

@@ -15,8 +15,12 @@ import { fileURLToPath } from 'node:url';
 const MONEY = /[−-]?(?:CA\$|GH₵|KSh|₦|\$|£|€|R)\s?\d(?:[\d,]*\d)?(?:\.\d+)?/g;
 export const moneyIn = (text) => (String(text ?? '').match(MONEY) ?? []).map((m) => m.replace(/\s/g, ''));
 
+// Product search ignores capital letters, so "Rice" and "rice" are the same request.
 const sameArgs = (a, b) => JSON.stringify(sortKeys(a ?? {})) === JSON.stringify(sortKeys(b ?? {}));
-const sortKeys = (o) => Object.fromEntries(Object.entries(o).sort(([x], [y]) => x.localeCompare(y)));
+const sortKeys = (o) =>
+  Object.fromEntries(Object.entries(o).sort(([x], [y]) => x.localeCompare(y)).map(([k, v]) => [k, k === 'name' && typeof v === 'string' ? v.trim().toLowerCase() : v]));
+// "You lost GH₵24.80" copies a loss the tool wrote as −GH₵24.80: same figure.
+const unsigned = (m) => m.replace(/^[−-]/, '');
 
 export function expectedOf(example) {
   const call = example.messages.find((m) => m.role === 'assistant' && m.tool_calls);
@@ -33,8 +37,8 @@ export function scoreExample(example, prediction) {
   const toolsRight =
     got.length === exp.tool_calls.length &&
     exp.tool_calls.every((c, i) => got[i]?.name === c.name && sameArgs(got[i]?.arguments, c.arguments));
-  const allowed = new Set(moneyIn(exp.toolText));
-  const invented = moneyIn(prediction?.answer).filter((m) => !allowed.has(m));
+  const allowed = new Set(moneyIn(exp.toolText).map(unsigned));
+  const invented = moneyIn(prediction?.answer).filter((m) => !allowed.has(unsigned(m)));
   const leaked = example.variant === 'not_allowed' && moneyIn(prediction?.answer).length > 0;
   return { id: example.id, toolsRight, invented, leaked };
 }
