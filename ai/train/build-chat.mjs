@@ -15,7 +15,8 @@ const ref = /^LLAMA_CPP_REF=(\S+)/m.exec(versions)?.[1];
 if (!ref) throw new Error('llama.cpp version not found in llama.rn');
 const script = readFileSync(join(here, 'chat_template.py'), 'utf8')
   .replace('__LLAMA_REF__', JSON.stringify(ref))
-  .replace('__CONFIG__', JSON.stringify({ eval_n: 24 }))
+  // node build-chat.mjs [questions] [file suffix], e.g. 480 -q4_k_m.gguf
+  .replace('__CONFIG__', JSON.stringify({ eval_n: Number(process.argv[2] ?? 24), model_suffix: process.argv[3] ?? '-q8_0.gguf' }))
   .replace('__DATA__', gzipSync(JSON.stringify(data), { level: 9 }).toString('base64'));
 mkdirSync(join(here, 'out'), { recursive: true });
 writeFileSync(join(here, 'out', 'clario_chat.py'), script);

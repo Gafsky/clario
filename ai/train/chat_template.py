@@ -30,7 +30,7 @@ DATA = json.loads(gzip.decompress(base64.b64decode("__DATA__")).decode("utf-8"))
 TOOLS = DATA["tools"]
 EVAL = DATA["eval"][: CFG["eval_n"]]
 
-gguf = (glob.glob("/kaggle/input/**/*-q8_0.gguf", recursive=True) or [None])[0]
+gguf = (glob.glob(f"/kaggle/input/**/*{CFG['model_suffix']}", recursive=True) or [None])[0]
 log("model:", gguf)
 sh(f"git clone --depth 1 --branch {LLAMA_REF} https://github.com/ggml-org/llama.cpp /tmp/llama.cpp")
 sh("cmake -S /tmp/llama.cpp -B /tmp/llama.cpp/build -DGGML_CUDA=OFF -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release > /dev/null")
