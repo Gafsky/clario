@@ -82,3 +82,17 @@ llama.rn's own llama.cpp version and `--no-mtp`. Verified with llama-server b113
 | Q3_K_M | 466 MB | 92% | 0 | 0 | 45/48, one garbled answer | too inaccurate |
 
 About half of the 0.8B model is its 248k-token vocabulary table, so shrinking the numbers further buys little.
+
+## v3 vs v2 — 2026-10-26 (same 480 new questions, app engine b11385 chat path)
+
+v3 = 0.8B, 2,880 conversations (150 businesses), 2 epochs, product lookup says "not_allowed" for staff costs.
+
+| Version | Size | Tool misses | Wrong figures | Leaks | Wrong situation | Notes |
+|---|---|---|---|---|---|---|
+| v2 Q4_K_M (tester app) | 529 MB | 9 | 0 | 0 | 4 | "Good news!" on a down day; owner "cost unknown" answered as a staff refusal; Pidgin "Wetin give me gain pass today?" → restock |
+| v3 Q4_K_M | 529 MB | 7 | **1** | 0 | 0 | "You sold £2 this week" (not in the lookup) → fails the zero-wrong-figures rule |
+| v3 Q8_0 | 812 MB | 3 | 0 | 0 | 1 | best accuracy, but the size the founder rejected |
+
+Wording issues for the founder: "Who never pay me?" sits under "who owes" but reads as "overdue"; "TALO JE GBESE" (under
+"overdue") is the only Yoruba line, and small quantisations send it to restock.
+Next: v3 at Q5_K_M / Q6_K (≈590–650 MB) on the same questions.
