@@ -96,3 +96,13 @@ v3 = 0.8B, 2,880 conversations (150 businesses), 2 epochs, product lookup says "
 Wording issues for the founder: "Who never pay me?" sits under "who owes" but reads as "overdue"; "TALO JE GBESE" (under
 "overdue") is the only Yoruba line, and small quantisations send it to restock.
 Next: v3 at Q5_K_M / Q6_K (≈590–650 MB) on the same questions.
+
+## v4 — English only — 2026-10-26 (same 480 English-only questions, app engine b11385)
+
+| Version | Size | Tool misses | Wrong figures | Leaks | Misleading answers | Figures left out |
+|---|---|---|---|---|---|---|
+| v2 Q4_K_M | 529 MB | 2 | 0 | 0 | **5** ("Good news … up by" on a down day; owners refused for an unentered cost) | 6 |
+| **v4 Q4_K_M (in the app)** | 529 MB | 7 (vague wording: "Top earner" → by money in; "Who should I chase" → due soon) | **0** | **0** | **0** | 1 |
+
+v4 = 0.8B, English-only wording, 2,880 conversations, 2 epochs, staff costs marked not_allowed.
+File: huggingface.co/Gafsky/clario-ai `clario-0.8b-v4-q4_k_m.gguf` (sha256 5215c5f5…ff00).
