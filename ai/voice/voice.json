@@ -23,8 +23,7 @@
           "Did I gain anything today?",
           "How is business today?",
           "What's my profit today?",
-          "Am I making money today?",
-          "How far with today's gain?"
+          "Am I making money today?"
         ],
         "week": [
           "How much profit did I make this week?",
@@ -39,8 +38,7 @@
           "What's my profit for October?",
           "Am I gaining this month?",
           "How is business this month?",
-          "Total profit this month?",
-          "How much I don gain this month?"
+          "Total profit this month?"
         ]
       },
       "answers": {
@@ -89,7 +87,6 @@
           "What are my sales today?",
           "How much money came in today?",
           "Total sales today?",
-          "How market today?",
           "Did I sell anything today?"
         ],
         "week": [
@@ -105,7 +102,6 @@
           "What are my sales for October?",
           "How much money came in this month?",
           "Total sales this month?",
-          "How market this month?",
           "Monthly sales so far?"
         ]
       },
@@ -140,7 +136,6 @@
           "What are my expenses today?",
           "How much money went out today?",
           "Total expenses today?",
-          "Wetin I spend today?",
           "What did I spend on today?"
         ],
         "week": [
@@ -191,7 +186,6 @@
           "Best selling product today?",
           "Which product moved fastest today?",
           "What are people buying most today?",
-          "Wetin sell pass today?",
           "Top product today?"
         ],
         "week": [
@@ -242,7 +236,6 @@
           "Which product gave me the most gain today?",
           "Most profitable product today?",
           "Which item made me the most money today?",
-          "Wetin give me gain pass today?",
           "Top earner today?"
         ],
         "week": [
@@ -294,7 +287,6 @@
         "What do I need to buy more of?",
         "Which goods are running low?",
         "Anything finishing soon?",
-        "Wetin I need to buy again?",
         "What should I order before it runs out?"
       ],
       "answers": {
@@ -332,7 +324,6 @@
         "How many {product} do I have?",
         "Is {product} still in stock?",
         "Do I still have {product}?",
-        "{product} remain how many?",
         "Check {product} for me",
         "How much is {product} and how many left?"
       ],
@@ -367,7 +358,6 @@
         "What's my profit on {product}?",
         "How much do I make on each {product}?",
         "Is {product} giving me gain?",
-        "Wetin I dey gain for {product}?",
         "How much did I buy {product} and how much I sell it?",
         "Profit per {product}?"
       ],
@@ -405,8 +395,6 @@
       "questions": [
         "Who owes me?",
         "Who is owing me money?",
-        "Who never pay me?",
-        "How many people dey owe me?",
         "Show me my debtors",
         "Who still has to pay me?",
         "How much are customers owing me?"
@@ -445,11 +433,9 @@
         "Who is late paying?",
         "Who hasn't paid on time?",
         "Which debts are overdue?",
-        "Who don pass their payment date?",
         "Anyone owing past the due date?",
         "Who should I chase for money?",
-        "Late payers?",
-        "TALO JE GBESE"
+        "Late payers?"
       ],
       "answers": {
         "some": [
@@ -482,7 +468,6 @@
           "How much did I withdraw for myself today?",
           "Did I collect money from the business today?",
           "Personal withdrawals today?",
-          "How much I comot today?",
           "What did I take for myself today?"
         ],
         "week": [
@@ -532,7 +517,6 @@
         "Which day did I gain the most this week?",
         "Best sales day lately?",
         "Which day was business best?",
-        "Wetin be my best day this week?",
         "When did I make the most profit recently?",
         "Best day in the last week?"
       ],
