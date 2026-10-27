@@ -169,6 +169,23 @@ def trim_vocabulary(model, tok):
     keep.update(tok(json.dumps(TOOLS, ensure_ascii=False), add_special_tokens=False)["input_ids"])
     added = {a["id"]: a for a in tj.get("added_tokens", [])}
     keep.update(added.keys())
+    # A piece is only reachable if the pieces it is merged from are kept too
+    # ("ch" + "ase" -> "chase"), so keep every building block of every kept piece.
+    made_from = {}
+    for m in tj["model"]["merges"]:
+        a, b = m.split(" ", 1) if isinstance(m, str) else m
+        made_from.setdefault(a + b, (a, b))
+    piece_of = {i: p for p, i in vocab.items()}
+    stack = [piece_of[i] for i in keep if i in piece_of]
+    while stack:
+        parts = made_from.get(stack.pop())
+        if not parts:
+            continue
+        for part in parts:
+            pid = vocab.get(part)
+            if pid is not None and pid not in keep:
+                keep.add(pid)
+                stack.append(part)
     old_ids = sorted(keep)
     remap = {old: new for new, old in enumerate(old_ids)}
     id_to_piece = {i: p for p, i in vocab.items()}
