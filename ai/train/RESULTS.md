@@ -106,3 +106,16 @@ Next: v3 at Q5_K_M / Q6_K (≈590–650 MB) on the same questions.
 
 v4 = 0.8B, English-only wording, 2,880 conversations, 2 epochs, staff costs marked not_allowed.
 File: huggingface.co/Gafsky/clario-ai `clario-0.8b-v4-q4_k_m.gguf` (sha256 5215c5f5…ff00).
+
+## v4 trimmed vocabulary — 2026-10-27 (same 480 English-only questions, app engine b11385)
+
+Vocabulary 248,077 → 50,408 pieces: those used in ~40 MB of English Wikipedia, every piece of Clario's
+assembled conversations (tool list and lookup format included), every byte and accented-letter/money-sign
+fragment, special tokens, and every building block of kept pieces. Tokenizer check: 1,200/1,200 texts
+tokenized identically, 1,202/1,202 round-trip exactly (other languages still write, in smaller pieces).
+GGUF conversion needs the pre-tokenizer named explicitly ("qwen35"), since its fingerprint changes.
+
+| Version | Size | Tool misses | Wrong figures | Leaks | Misleading | CPU writing speed |
+|---|---|---|---|---|---|---|
+| v4 Q4_K_M | 529 MB | 7 | 0 | 0 | 0 | ~22 tokens/s |
+| **v4 trimmed Q4_K_M** | **354 MB** | **6** | **0** | **0** | **0** | **~28 tokens/s** |
