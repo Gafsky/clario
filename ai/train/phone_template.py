@@ -26,8 +26,8 @@ def sh(cmd, **kw):
 
 
 LLAMA_REF = __LLAMA_REF__
-MODELS = __MODELS__  # [{"name", "base", "kernel_slug"}]
-CFG = __CONFIG__
+MODELS = json.loads(__MODELS__)  # [{"name", "base", "kernel_slug", "quants", "trim"}]
+CFG = json.loads(__CONFIG__)
 DATA = json.loads(gzip.decompress(base64.b64decode("__DATA__")).decode("utf-8"))
 TOOLS = DATA["tools"]
 EVAL = DATA["eval"][: CFG["eval_n"]]

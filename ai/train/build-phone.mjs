@@ -19,8 +19,8 @@ const LLAMA_REF = /^LLAMA_CPP_REF=(\S+)/m.exec(versions)?.[1];
 if (!LLAMA_REF) throw new Error('llama.cpp version not found in llama.rn');
 const script = readFileSync(join(here, 'phone_template.py'), 'utf8')
   .replace('__LLAMA_REF__', JSON.stringify(LLAMA_REF))
-  .replace('__MODELS__', JSON.stringify(MODELS))
-  .replace('__CONFIG__', JSON.stringify(CONFIG))
+  .replace('__MODELS__', JSON.stringify(JSON.stringify(MODELS)))
+  .replace('__CONFIG__', JSON.stringify(JSON.stringify(CONFIG)))
   .replace('__DATA__', gzipSync(JSON.stringify(data), { level: 9 }).toString('base64'));
 mkdirSync(join(here, 'out'), { recursive: true });
 writeFileSync(join(here, 'out', 'clario_phone.py'), script);
