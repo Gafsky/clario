@@ -96,6 +96,101 @@ def for_template(messages):
     return out
 
 
+# --------------------------------------------------------- vocabulary trimming
+# Clario is English-only, but Qwen's vocabulary holds ~248k word-pieces for many
+# languages, and its table is a large share of the file. This keeps every piece
+# made only of English/Latin characters, digits, punctuation and the money signs
+# Clario uses, every piece seen in Clario's conversations, every single byte (so
+# any text can still be written, just in smaller pieces), and all special tokens.
+
+ALLOWED_EXTRA = set("₦₵€£¥₹’‘“”—–…•°×÷±§©®™")
+
+
+def _bytes_to_unicode():
+    bs = list(range(ord("!"), ord("~") + 1)) + list(range(ord("¡"), ord("¬") + 1)) + list(range(ord("®"), ord("ÿ") + 1))
+    cs = bs[:]
+    n = 0
+    for b in range(256):
+        if b not in bs:
+            bs.append(b)
+            cs.append(256 + n)
+            n += 1
+    return {chr(c): b for b, c in zip(bs, cs)}
+
+
+def _wanted(piece, u2b):
+    try:
+        raw = bytes(u2b[ch] for ch in piece)
+    except KeyError:
+        return False
+    if len(raw) == 1:
+        return True  # byte fallback: keeps every possible text writable
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return len(raw) <= 3  # fragments of accented letters and symbols such as é or ₦
+    return all(c.isascii() or ("À" <= c <= "ɏ") or c in ALLOWED_EXTRA for c in text)
+
+
+def trim_vocabulary(model, tok):
+    t0 = time.time()
+    tj = json.loads(tok.backend_tokenizer.to_str())
+    vocab = tj["model"]["vocab"]
+    u2b = _bytes_to_unicode()
+    keep = {i for p, i in vocab.items() if _wanted(p, u2b)}
+    # Everything Clario's own conversations use, rendered exactly as the phone does.
+    for ex in DATA["eval"] + DATA.get("train", []):
+        for m in ex["messages"]:
+            keep.update(tok(m.get("content") or "", add_special_tokens=False)["input_ids"])
+    keep.update(tok(json.dumps(TOOLS, ensure_ascii=False), add_special_tokens=False)["input_ids"])
+    added = {a["id"]: a for a in tj.get("added_tokens", [])}
+    keep.update(added.keys())
+    old_ids = sorted(keep)
+    remap = {old: new for new, old in enumerate(old_ids)}
+    id_to_piece = {i: p for p, i in vocab.items()}
+    tj["model"]["vocab"] = {id_to_piece[o]: remap[o] for o in old_ids if o in id_to_piece}
+    merges = tj["model"]["merges"]
+    kept_pieces = tj["model"]["vocab"]
+
+    def mparts(m):
+        return m.split(" ", 1) if isinstance(m, str) else m
+
+    tj["model"]["merges"] = [m for m in merges if (lambda a, b: a in kept_pieces and b in kept_pieces and (a + b) in kept_pieces)(*mparts(m))]
+    for a in tj.get("added_tokens", []):
+        a["id"] = remap[a["id"]]
+    cfg = {"added_tokens_decoder": {str(remap[i]): {k: v for k, v in a.items() if k != "id"} for i, a in added.items()}}
+
+    idx = torch.tensor(old_ids, dtype=torch.long)
+    emb = model.get_input_embeddings()
+    new_emb = torch.nn.Embedding(len(old_ids), emb.weight.shape[1])
+    new_emb.weight.data = emb.weight.data[idx].clone()
+    out = model.get_output_embeddings()
+    tied = out is not None and out.weight.data_ptr() == emb.weight.data_ptr()
+    model.set_input_embeddings(new_emb)
+    if out is not None:
+        new_out = torch.nn.Linear(out.weight.shape[1], len(old_ids), bias=False)
+        new_out.weight.data = new_emb.weight.data if tied else out.weight.data[idx].clone()
+        model.set_output_embeddings(new_out)
+    for c in [model.config, getattr(model.config, "text_config", None)]:
+        if c is not None and hasattr(c, "vocab_size"):
+            c.vocab_size = len(old_ids)
+    log(f"vocabulary trimmed: {len(vocab) + len(added)} -> {len(old_ids)} entries ({len(tj['model']['merges'])} of {len(merges)} merges kept, tied={tied}) in {round(time.time() - t0)} s")
+    return model, tj, cfg
+
+
+def check_trimmed_tokenizer(orig, merged_dir):
+    # Every conversation must turn into the same word-pieces as before, and any
+    # text at all (other languages included) must still round-trip exactly.
+    new = AutoTokenizer.from_pretrained(merged_dir)
+    texts = [m.get("content") or "" for ex in DATA["eval"][:200] for m in ex["messages"]]
+    texts += ["Ẹ kú àárọ̀ 你好 Привет ₦12,400 £3.50 GH₵70", json.dumps(TOOLS)]
+    same = sum(orig.convert_ids_to_tokens(orig(t, add_special_tokens=False)["input_ids"]) == new.convert_ids_to_tokens(new(t, add_special_tokens=False)["input_ids"]) for t in texts[:-2])
+    roundtrip = sum(new.decode(new(t, add_special_tokens=False)["input_ids"]) == t for t in texts)
+    log(f"tokenizer check: identical pieces {same}/{len(texts) - 2}, exact round-trip {roundtrip}/{len(texts)}")
+    if same != len(texts) - 2 or roundtrip != len(texts):
+        raise SystemExit("trimmed tokenizer changed how text is read; stopping")
+
+
 metrics = {"llama_cpp_cpu_threads": os.cpu_count(), "models": {}}
 
 for M in MODELS:
@@ -112,12 +207,25 @@ for M in MODELS:
     model = AutoModelForMultimodalLM.from_pretrained(base, dtype=torch.float32)
     model = PeftModel.from_pretrained(model, adapter).merge_and_unload()
     merged = f"/tmp/{name}-merged"
+    if M.get("trim"):
+        model, tok_json, tok_cfg = trim_vocabulary(model, tok)
     model.save_pretrained(merged, safe_serialization=True)
     tok.save_pretrained(merged)
     try:
         AutoProcessor.from_pretrained(base).save_pretrained(merged)
     except Exception as e:
         log("processor save skipped:", e)
+    if M.get("trim"):
+        # The trimmed tokenizer replaces the original files the saves above wrote.
+        json.dump(tok_json, open(os.path.join(merged, "tokenizer.json"), "w"), ensure_ascii=False)
+        for stale in ("vocab.json", "merges.txt", "added_tokens.json"):
+            if os.path.exists(os.path.join(merged, stale)):
+                os.remove(os.path.join(merged, stale))
+        cfg_path = os.path.join(merged, "tokenizer_config.json")
+        cfg = json.load(open(cfg_path))
+        cfg.update(tok_cfg)
+        json.dump(cfg, open(cfg_path, "w"), ensure_ascii=False, indent=2)
+        check_trimmed_tokenizer(tok, merged)
     del model
     log(name, "merged in", round(time.time() - t), "s")
 
