@@ -98,10 +98,11 @@ def for_template(messages):
 
 # --------------------------------------------------------- vocabulary trimming
 # Clario is English-only, but Qwen's vocabulary holds ~248k word-pieces for many
-# languages, and its table is a large share of the file. This keeps every piece
-# made only of English/Latin characters, digits, punctuation and the money signs
-# Clario uses, every piece seen in Clario's conversations, every single byte (so
-# any text can still be written, just in smaller pieces), and all special tokens.
+# languages, and its table is a large share of the file. This keeps the pieces
+# that real English text uses (counted on a sample of English Wikipedia), every
+# piece seen in Clario's conversations, every single byte and accented-letter /
+# money-sign fragment (so any text can still be written, just in smaller
+# pieces), and all special tokens.
 
 ALLOWED_EXTRA = set("₦₵€£¥₹’‘“”—–…•°×÷±§©®™")
 
@@ -129,7 +130,27 @@ def _wanted(piece, u2b):
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
         return len(raw) <= 3  # fragments of accented letters and symbols such as é or ₦
-    return all(c.isascii() or ("À" <= c <= "ɏ") or c in ALLOWED_EXTRA for c in text)
+    # Single accented letters and money signs, so names like "Adéọlá" stay readable.
+    return len(text) == 1 and (("À" <= text <= "ɏ") or text in ALLOWED_EXTRA)
+
+
+def english_sample_ids(tok, megabytes=40):
+    # Pieces used at least twice in ~40 MB of English Wikipedia text.
+    import pyarrow.parquet as pq
+    url = "https://huggingface.co/datasets/Salesforce/wikitext/resolve/main/wikitext-103-raw-v1/train-00000-of-00002.parquet"
+    path = "/tmp/wikitext.parquet"
+    urllib.request.urlretrieve(url, path)
+    counts = {}
+    size = 0
+    for text in pq.read_table(path, columns=["text"]).column("text").to_pylist():
+        if not text.strip():
+            continue
+        for i in tok(text, add_special_tokens=False)["input_ids"]:
+            counts[i] = counts.get(i, 0) + 1
+        size += len(text)
+        if size > megabytes * 1_000_000:
+            break
+    return {i for i, c in counts.items() if c >= 2}
 
 
 def trim_vocabulary(model, tok):
@@ -138,6 +159,9 @@ def trim_vocabulary(model, tok):
     vocab = tj["model"]["vocab"]
     u2b = _bytes_to_unicode()
     keep = {i for p, i in vocab.items() if _wanted(p, u2b)}
+    english = english_sample_ids(tok)
+    log(f"English sample uses {len(english)} pieces")
+    keep |= english
     # Everything Clario's own conversations use, rendered exactly as the phone does.
     for ex in DATA["eval"] + DATA.get("train", []):
         for m in ex["messages"]:
@@ -191,6 +215,23 @@ def check_trimmed_tokenizer(orig, merged_dir):
         raise SystemExit("trimmed tokenizer changed how text is read; stopping")
 
 
+# Runs llama.cpp's converter, telling it the trimmed vocabulary is still "qwen35"
+# when its fingerprint check (which hashes a test sentence) no longer matches.
+WRAPPER_SOURCE = """import runpy, sys
+sys.path.insert(0, '/tmp/llama.cpp')
+import conversion.base as cb
+_orig = cb.TextModel.get_vocab_base_pre
+def _pre(self, tokenizer):
+    try:
+        return _orig(self, tokenizer)
+    except NotImplementedError:
+        return 'qwen35'
+cb.TextModel.get_vocab_base_pre = _pre
+sys.argv = ['convert_hf_to_gguf.py'] + sys.argv[1:]
+runpy.run_path('/tmp/llama.cpp/convert_hf_to_gguf.py', run_name='__main__')
+"""
+
+
 metrics = {"llama_cpp_cpu_threads": os.cpu_count(), "models": {}}
 
 for M in MODELS:
@@ -233,7 +274,16 @@ for M in MODELS:
     # --no-mtp: merging Clario's training drops Qwen's extra speed-up (MTP) layer, but the
     # config still declares it; without this flag the phone engine refuses the file
     # ("tensor blk.24.attn_norm.weight not found").
-    sh([sys.executable, "/tmp/llama.cpp/convert_hf_to_gguf.py", merged, "--outtype", "f16", "--no-mtp", "--outfile", f16])
+    convert_args = [merged, "--outtype", "f16", "--no-mtp", "--outfile", f16]
+    if M.get("trim"):
+        # The converter recognises Qwen's vocabulary by encoding a test sentence and
+        # hashing the result; trimming changes that hash. The rules for splitting
+        # text are unchanged, so it is told directly that this is still "qwen35".
+        wrapper = "/tmp/convert_trimmed.py"
+        open(wrapper, "w").write(WRAPPER_SOURCE)
+        sh([sys.executable, wrapper] + convert_args)
+    else:
+        sh([sys.executable, "/tmp/llama.cpp/convert_hf_to_gguf.py"] + convert_args)
     for quant in M.get("quants", ["Q4_K_M"]):
       t = time.time()
       tag = f"{name}-{quant.lower()}"
