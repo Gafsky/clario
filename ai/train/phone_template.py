@@ -162,11 +162,14 @@ def trim_vocabulary(model, tok):
     english = english_sample_ids(tok)
     log(f"English sample uses {len(english)} pieces")
     keep |= english
-    # Everything Clario's own conversations use, rendered exactly as the phone does.
+    # Everything Clario's own conversations use, assembled exactly as the phone
+    # does — including the tool list and the model's own lookup format
+    # (<tool_call><function=…><parameter=…>), which only appear once assembled.
     for ex in DATA["eval"] + DATA.get("train", []):
-        for m in ex["messages"]:
-            keep.update(tok(m.get("content") or "", add_special_tokens=False)["input_ids"])
-    keep.update(tok(json.dumps(TOOLS, ensure_ascii=False), add_special_tokens=False)["input_ids"])
+        full = tok.apply_chat_template(for_template(ex["messages"]), tools=TOOLS, tokenize=False, enable_thinking=False)
+        keep.update(tok(full, add_special_tokens=False)["input_ids"])
+        prompt = tok.apply_chat_template(for_template(ex["messages"][:2]), tools=TOOLS, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+        keep.update(tok(prompt, add_special_tokens=False)["input_ids"])
     added = {a["id"]: a for a in tj.get("added_tokens", [])}
     keep.update(added.keys())
     # A piece is only reachable if the pieces it is merged from are kept too
@@ -224,6 +227,8 @@ def check_trimmed_tokenizer(orig, merged_dir):
     # text at all (other languages included) must still round-trip exactly.
     new = AutoTokenizer.from_pretrained(merged_dir)
     texts = [m.get("content") or "" for ex in DATA["eval"][:200] for m in ex["messages"]]
+    # Whole conversations as the phone assembles them (tool list, lookup format, answers).
+    texts += [orig.apply_chat_template(for_template(ex["messages"]), tools=TOOLS, tokenize=False, enable_thinking=False) for ex in DATA["eval"][:200]]
     texts += ["Ẹ kú àárọ̀ 你好 Привет ₦12,400 £3.50 GH₵70", json.dumps(TOOLS)]
     same = sum(orig.convert_ids_to_tokens(orig(t, add_special_tokens=False)["input_ids"]) == new.convert_ids_to_tokens(new(t, add_special_tokens=False)["input_ids"]) for t in texts[:-2])
     roundtrip = sum(new.decode(new(t, add_special_tokens=False)["input_ids"]) == t for t in texts)
@@ -355,7 +360,12 @@ for M in MODELS:
                       speeds.append(tm["predicted_per_second"])
                   if tm.get("prompt_per_second"):
                       prefill.append(tm["prompt_per_second"])
-              calls = [{"name": c["function"]["name"], "arguments": json.loads(c["function"]["arguments"] or "{}")} for c in (m1.get("tool_calls") or [])]
+              calls = []
+              for c in m1.get("tool_calls") or []:
+                  try:
+                      calls.append({"name": c["function"]["name"], "arguments": json.loads(c["function"]["arguments"] or "{}")})
+                  except Exception:
+                      calls.append({"name": None, "arguments": {}, "raw": str(c)[:200]})  # garbled: counts as wrong
               if not calls:
                   calls = parse_calls(m1.get("content") or "")
               answer = strip_think(m2.get("content") or "")
