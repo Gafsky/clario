@@ -6,6 +6,8 @@ import { can, useCurrentBusiness } from '@/business/BusinessProvider';
 import { ProfitCard } from '@/features/home/ProfitCard';
 import { QuickActions } from '@/features/home/QuickActions';
 import { useHomeData, type Period } from '@/features/home/useHomeData';
+import { PlanNotice } from '@/features/plan/PlanNotice';
+import { usePlan } from '@/features/plan/usePlan';
 import { formatTime } from '@/lib/dates';
 import { formatQuantity } from '@/lib/stock';
 import { dueState, dueText, toDay } from '@/lib/debts';
@@ -45,6 +47,7 @@ export default function Home() {
   const [period, setPeriod] = useState<Period>('today');
   const { status, data, refreshing, reload, refresh } = useHomeData(business.id, period, can(business, 'products.view'), can(business, 'debts.view'));
   const currency = business.currencyCode;
+  const { plan } = usePlan(business.id);
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
@@ -56,6 +59,7 @@ export default function Home() {
       </View>
 
       <View style={styles.stack}>
+        {business.role === 'owner' && <PlanNotice plan={plan} />}
         <Segmented options={periods} value={period} onChange={setPeriod} accessibilityLabel="Period" />
 
         {status === 'loading' && !data && (

@@ -7,7 +7,7 @@
 // which go to Clario's own database exactly as the app's screens do.
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
-import { initLlama, type LlamaContext } from 'llama.rn';
+import type { LlamaContext } from 'llama.rn';
 import { can, type Business } from '@/business/BusinessProvider';
 import { UserFacingError } from '@/lib/errors';
 import { phoneTimezone } from '@/lib/phoneTimezone';
@@ -27,25 +27,31 @@ export const AI_MODEL = {
   url: 'https://huggingface.co/Gafsky/clario-ai/resolve/main/clario-0.8b-v4-trim-q4_k_m.gguf' as string | null,
 };
 
-const MODEL_DIR = new Directory(Paths.document, 'clario-ai');
-const MODEL_FILE = new File(MODEL_DIR, `clario-${AI_MODEL.version}.gguf`);
-const PARTIAL_FILE = new File(Paths.cache, `clario-${AI_MODEL.version}.part`);
+// Created on first use, so merely opening a screen never touches phone storage.
+let files: { dir: Directory; model: File; partial: File } | null = null;
+function aiFiles() {
+  if (!files) {
+    const dir = new Directory(Paths.document, 'clario-ai');
+    files = { dir, model: new File(dir, `clario-${AI_MODEL.version}.gguf`), partial: new File(Paths.cache, `clario-${AI_MODEL.version}.part`) };
+  }
+  return files;
+}
 const MIN_MODEL_BYTES = 100_000_000; // anything smaller isn't a Clario model
 
 export function modelInstalled(): boolean {
-  return MODEL_FILE.exists && MODEL_FILE.size > MIN_MODEL_BYTES;
+  return aiFiles().model.exists && aiFiles().model.size > MIN_MODEL_BYTES;
 }
 
 export function modelSizeMb(): number {
-  return Math.round(MODEL_FILE.size / 1e6);
+  return Math.round(aiFiles().model.size / 1e6);
 }
 
 // Removes AI files from earlier versions (they can't be used and take space).
 export function removeOldModels(): void {
   try {
-    if (!MODEL_DIR.exists) return;
-    for (const item of MODEL_DIR.list()) {
-      if (item instanceof File && item.uri !== MODEL_FILE.uri) item.delete();
+    if (!aiFiles().dir.exists) return;
+    for (const item of aiFiles().dir.list()) {
+      if (item instanceof File && item.uri !== aiFiles().model.uri) item.delete();
     }
   } catch (e) {
     console.warn('[assistant] cleaning old AI files failed', e);
@@ -60,8 +66,8 @@ export type ModelDownload = { done: Promise<void>; pause: () => Promise<void>; c
 // right size, so an interrupted download is never mistaken for a good one.
 export function downloadModel(onProgress: (p: DownloadProgress) => void): ModelDownload {
   if (!AI_MODEL.url) throw new UserFacingError('The AI download isn’t available in this version yet.');
-  if (PARTIAL_FILE.exists) PARTIAL_FILE.delete();
-  const task = File.createDownloadTask(AI_MODEL.url, PARTIAL_FILE, {
+  if (aiFiles().partial.exists) aiFiles().partial.delete();
+  const task = File.createDownloadTask(AI_MODEL.url, aiFiles().partial, {
     onProgress: ({ bytesWritten, totalBytes }) => {
       const total = totalBytes > 0 ? totalBytes : AI_MODEL.bytes;
       onProgress({ receivedMb: Math.round(bytesWritten / 1e6), totalMb: Math.round(total / 1e6), fraction: Math.min(1, bytesWritten / total) });
@@ -73,14 +79,14 @@ export function downloadModel(onProgress: (p: DownloadProgress) => void): ModelD
     } catch (e) {
       throw new UserFacingError('The download stopped. Check your connection and tap Download again.');
     }
-    if (!PARTIAL_FILE.exists || PARTIAL_FILE.size !== AI_MODEL.bytes) {
-      if (PARTIAL_FILE.exists) PARTIAL_FILE.delete();
+    if (!aiFiles().partial.exists || aiFiles().partial.size !== AI_MODEL.bytes) {
+      if (aiFiles().partial.exists) aiFiles().partial.delete();
       throw new UserFacingError('The download didn’t finish properly. Tap Download to try again.');
     }
     await unloadModel();
-    if (!MODEL_DIR.exists) MODEL_DIR.create({ intermediates: true });
-    if (MODEL_FILE.exists) MODEL_FILE.delete();
-    PARTIAL_FILE.move(MODEL_FILE);
+    if (!aiFiles().dir.exists) aiFiles().dir.create({ intermediates: true });
+    if (aiFiles().model.exists) aiFiles().model.delete();
+    aiFiles().partial.move(aiFiles().model);
     removeOldModels();
   })();
   return {
@@ -88,7 +94,7 @@ export function downloadModel(onProgress: (p: DownloadProgress) => void): ModelD
     pause: () => task.pauseAsync().then(() => undefined),
     cancel: () => {
       task.cancel();
-      if (PARTIAL_FILE.exists) PARTIAL_FILE.delete();
+      if (aiFiles().partial.exists) aiFiles().partial.delete();
     },
   };
 }
@@ -105,15 +111,15 @@ export async function importModelFromPhone(): Promise<'imported' | 'canceled'> {
     throw new UserFacingError('That isn’t the Clario AI file. Pick the file ending in .gguf.');
   }
   await unloadModel();
-  if (!MODEL_DIR.exists) MODEL_DIR.create({ intermediates: true });
-  if (MODEL_FILE.exists) MODEL_FILE.delete();
-  source.move(MODEL_FILE);
+  if (!aiFiles().dir.exists) aiFiles().dir.create({ intermediates: true });
+  if (aiFiles().model.exists) aiFiles().model.delete();
+  source.move(aiFiles().model);
   return 'imported';
 }
 
 export async function removeModel(): Promise<void> {
   await unloadModel();
-  if (MODEL_FILE.exists) MODEL_FILE.delete();
+  if (aiFiles().model.exists) aiFiles().model.delete();
 }
 
 // ------------------------------------------------------------------- engine
@@ -137,7 +143,10 @@ let useGpu = true;
 // Uses the phone's graphics chip where llama.rn supports it; if starting that
 // way fails (unsupported or buggy GPU drivers), starts on the main processor.
 async function start(): Promise<LlamaContext> {
-  const path = MODEL_FILE.uri.replace(/^file:\/\//, '');
+  // Loaded only when Clario is first asked something, so screens that never run
+  // the AI (and the web preview, where the native engine doesn't exist) don't load it.
+  const { initLlama } = await import('llama.rn');
+  const path = aiFiles().model.uri.replace(/^file:\/\//, '');
   if (useGpu) {
     try {
       return await initLlama({ model: path, n_ctx: 4096, n_gpu_layers: 99, use_mlock: false });
@@ -247,6 +256,7 @@ export async function ask(question: string, business: Business): Promise<Answer>
       lookups.push({ name: call.name, ok: true });
     } catch (e) {
       const message = String((e as { message?: string })?.message ?? '');
+      if (/plus_required/.test(message)) throw new UserFacingError('Ask Clario is part of Clario Plus. Your free period has ended.');
       if (/permission_denied/.test(message)) results.push({ error: 'not_allowed' });
       else if (e instanceof ToolError) results.push({ error: 'invalid_request' });
       else throw new StageError('checking your records', `${call.name}: ${detailOf(e)}`);

@@ -2,6 +2,9 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AI_MODEL, ask, importModelFromPhone, modelSizeMb, removeModel, StageError, type Answer } from '@/features/assistant/engine';
 import { cancelModelDownload, refreshModelState, startModelDownload, useModelDownload } from '@/features/assistant/useModelDownload';
+import { hasPlusAccess } from '@/features/plan/plan';
+import { usePlan } from '@/features/plan/usePlan';
+import { router } from 'expo-router';
 import { can, useCurrentBusiness } from '@/business/BusinessProvider';
 import { messageFor } from '@/lib/errors';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -28,6 +31,7 @@ export default function Assistant() {
   const business = useCurrentBusiness();
   const { colors } = useTheme();
   const download = useModelDownload();
+  const { plan } = usePlan(business.id);
   const installed = download.status === 'installed';
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
@@ -43,6 +47,24 @@ export default function Assistant() {
           Ask Clario
         </Text>
         <StateView icon={LockSimple} title="Not available for your role" body="Ask the business owner if you need Clario’s answers." />
+      </Screen>
+    );
+  }
+
+  // After the free period, Ask Clario is part of Clario Plus (the database also
+  // refuses the AI's lookups, so this screen is not the only check).
+  if (!hasPlusAccess(plan)) {
+    return (
+      <Screen>
+        <Text variant="title" accessibilityRole="header">
+          Ask Clario
+        </Text>
+        <StateView
+          icon={LockSimple}
+          title="Ask Clario is part of Clario Plus"
+          body={business.role === 'owner' ? 'Your records stay free. Get Clario Plus to keep asking Clario about your business.' : 'Ask the business owner about Clario Plus.'}
+          action={business.role === 'owner' ? { label: 'See Clario Plus', onPress: () => router.push('/plus') } : undefined}
+        />
       </Screen>
     );
   }
