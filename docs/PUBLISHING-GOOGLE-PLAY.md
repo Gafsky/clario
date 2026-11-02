@@ -17,8 +17,8 @@ project. Costs are marked **💰**.
 
 | Item | Status | What to do |
 |---|---|---|
-| **Privacy policy web page** | ❌ Not made yet | Google requires a public link. It must say what Clario stores (name, email, business records), where (Supabase, EU), why, and how to ask for deletion. Host it on a free page (e.g. your Netlify site). |
-| **Support email** | Choose one | e.g. your business Gmail. Shown on the Play listing. |
+| **Privacy policy web page** | ✅ Live | **https://clario-legal.netlify.app/privacy/** (source: `website/privacy/index.html`; update with `npx netlify-cli deploy --prod --dir website --no-build --site a5cd7961-08c3-4ac5-b138-c2c3f7980a6b`). |
+| **Support email** | ✅ Chosen | abdulgafarsaad89@gmail.com |
 | **12+ testers' Gmail addresses** | Collect | Friends, family, customers with **Android** phones. They must keep the test app installed for 14 days. |
 | **App icon 512×512 PNG** | ✅ In the project | `apps/mobile/assets/icon.png` (resize to 512×512 if Play asks). |
 | **Feature graphic 1024×500 PNG** | ❌ Make one | A simple banner: Clario logo + "Know your profit, every day". |
