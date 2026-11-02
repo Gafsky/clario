@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: FG; src: url("../../apps/mobile/node_modules/@expo-google-fonts/familjen-grotesk/400Regular/FamiljenGrotesk_400Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: FG; src: url("../../apps/mobile/node_modules/@expo-google-fonts/familjen-grotesk/600SemiBold/FamiljenGrotesk_600SemiBold.ttf"); font-weight: 600; }
+  @font-face { font-family: FG; src: url("../../apps/mobile/node_modules/@expo-google-fonts/familjen-grotesk/700Bold/FamiljenGrotesk_700Bold.ttf"); font-weight: 700; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1024px; height: 500px; overflow: hidden; }
+  body { font-family: FG, sans-serif; background: #0B4A39; color: #F2FBF7; position: relative; }
+  .glow { position: absolute; inset: 0; background: radial-gradient(600px 420px at 85% 30%, rgba(47,181,127,0.28), transparent 70%), radial-gradient(500px 360px at 0% 110%, rgba(0,0,0,0.25), transparent 70%); }
+  .left { position: absolute; left: 72px; top: 0; bottom: 0; width: 470px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .brand span { font-size: 44px; font-weight: 700; letter-spacing: -1.2px; }
+  h1 { font-size: 54px; line-height: 1.04; font-weight: 700; letter-spacing: -1.6px; }
+  .sub { font-size: 21px; color: #B4CFC4; letter-spacing: 0.1px; }
+  .card { position: absolute; right: 72px; top: 92px; width: 352px; border-radius: 26px; background: #0F3B2F; border: 1px solid rgba(157,231,195,0.18); padding: 26px 26px 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.30); }
+  .label { font-size: 17px; color: #B4CFC4; }
+  .figure { font-size: 58px; font-weight: 700; letter-spacing: -1.5px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .chip { display: inline-block; margin-top: 12px; padding: 7px 14px; border-radius: 999px; background: rgba(157,231,195,0.14); color: #BFF0D8; font-size: 15px; font-weight: 600; }
+  .row { display: flex; margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(180,207,196,0.22); }
+  .row div { flex: 1; }
+  .row div + div { border-left: 1px solid rgba(180,207,196,0.22); padding-left: 14px; }
+  .row small { display: block; font-size: 13px; color: #B4CFC4; }
+  .row b { display: block; font-size: 17px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .ask { position: absolute; right: 72px; top: 372px; width: 352px; border-radius: 18px; background: #F2FBF7; color: #0D1F19; padding: 14px 18px; display: flex; gap: 12px; align-items: center; font-size: 16px; }
+  .ask b { color: #0B4A39; }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="left">
+    <div class="brand">
+      <svg width="58" height="58" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#F2FBF7"/><path d="M26.5 13.6A9 9 0 1 0 26.5 26.4" fill="none" stroke="#0B4A39" stroke-width="4.2" stroke-linecap="round"/><circle cx="28.4" cy="20" r="2.6" fill="#2FB57F"/></svg>
+      <span>Clario</span>
+    </div>
+    <h1>Know your profit,<br>every day.</h1>
+    <p class="sub">Sales · Stock · Expenses · Debts · Ask Clario</p>
+  </div>
+  <div class="card">
+    <p class="label">Profit today</p>
+    <p class="figure">₦48,250</p>
+    <span class="chip">↑ ₦6,100 more than yesterday</span>
+    <div class="row">
+      <div><small>Sales</small><b>₦182,000</b></div>
+      <div><small>Goods cost</small><b>₦121,250</b></div>
+      <div><small>Expenses</small><b>₦12,500</b></div>
+    </div>
+  </div>
+  <div class="ask">
+    <svg width="26" height="26" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#0B4A39"/><path d="M26.5 13.6A9 9 0 1 0 26.5 26.4" fill="none" stroke="#F2FBF7" stroke-width="4.2" stroke-linecap="round"/><circle cx="28.4" cy="20" r="2.6" fill="#2FB57F"/></svg>
+    <span><b>Ask Clario:</b> “What should I restock?”</span>
+  </div>
+</body>
+</html>

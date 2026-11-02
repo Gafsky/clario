@@ -21,7 +21,7 @@ project. Costs are marked **💰**.
 | **Support email** | ✅ Chosen | abdulgafarsaad89@gmail.com |
 | **12+ testers' Gmail addresses** | Collect | Friends, family, customers with **Android** phones. They must keep the test app installed for 14 days. |
 | **App icon 512×512 PNG** | ✅ In the project | `apps/mobile/assets/icon.png` (resize to 512×512 if Play asks). |
-| **Feature graphic 1024×500 PNG** | ❌ Make one | A simple banner: Clario logo + "Know your profit, every day". |
+| **Feature graphic 1024×500 PNG** | ✅ Ready | `docs/store/feature-graphic.png` (source: `docs/store/feature-graphic.html`). |
 | **2–8 phone screenshots** | Take them | From a phone running the test app: Home, record a sale, Debts, Ask Clario. |
 | **Google sign-in "published"** | Check | Google Cloud Console → *APIs & Services → OAuth consent screen* → status must be **In production** (not *Testing*), or only listed testers can sign in. |
 
