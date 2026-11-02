@@ -27,6 +27,9 @@ const LOOKUP_LABEL: Record<string, string> = {
 
 const SUGGESTIONS = ['How did I do this week?', 'What should I restock?', 'Who owes me money?'];
 
+// Tester builds (eas.json "test" profile) show error details and the file picker; store builds don't.
+const TEST_BUILD = process.env.EXPO_PUBLIC_TEST_BUILD === '1';
+
 export default function Assistant() {
   const business = useCurrentBusiness();
   const { colors } = useTheme();
@@ -92,9 +95,10 @@ export default function Assistant() {
       const answer = await ask(question, business);
       setTurns((t) => t.map((x) => (x.id === id ? { ...x, answer } : x)));
     } catch (e) {
-      // Test version: say which step failed and show the engine's own message, so testers can report it.
-      const error = e instanceof StageError ? `Clario couldn’t answer that: something went wrong while ${e.stage}.` : messageFor(e, 'Clario couldn’t answer that. Try again.');
-      const detail = e instanceof StageError ? e.detail : undefined;
+      // Tester builds say which step failed and show the engine's own message, so testers can report it.
+      const staged = TEST_BUILD && e instanceof StageError;
+      const error = staged ? `Clario couldn’t answer that: something went wrong while ${e.stage}.` : messageFor(e, 'Clario couldn’t answer that. Try again.');
+      const detail = staged ? e.detail : undefined;
       setTurns((t) => t.map((x) => (x.id === id ? { ...x, error, detail } : x)));
     } finally {
       setBusy(false);
@@ -132,7 +136,7 @@ export default function Assistant() {
           </View>
         )}
         {download.error && <Notice tone="error" title={download.error} />}
-        {!downloading && (
+        {!downloading && (TEST_BUILD || !AI_MODEL.url) && (
           <Button label={AI_MODEL.url ? 'Have the file already? Choose it' : 'Choose the AI file'} variant={AI_MODEL.url ? 'quiet' : 'primary'} onPress={addModel} disabled={importing} />
         )}
         {importing && <Notice title="Adding the AI file…">This can take a minute for a large file. Keep the app open.</Notice>}
@@ -229,7 +233,7 @@ export default function Assistant() {
 
       <View style={styles.manage}>
         <Text variant="caption" tone="faint">
-          Test version · AI file on this phone: {modelSizeMb()} MB
+          Clario’s AI on this phone: {modelSizeMb()} MB
         </Text>
         <Button
           label="Remove AI file"

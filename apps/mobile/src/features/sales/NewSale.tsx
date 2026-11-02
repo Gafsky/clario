@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { can, useCurrentBusiness } from '@/business/BusinessProvider';
@@ -137,7 +137,7 @@ function PickItems({ products, cart, setCart, onContinue }: { products: Product[
 function Review({ cart, setCart, onBack }: { cart: CartLine[]; setCart: (c: CartLine[]) => void; onBack: () => void }) {
   const business = useCurrentBusiness();
   const { colors } = useTheme();
-  const compact = useWindowDimensions().height < 700;
+  const compact = useWindowDimensions().height < 760;
   const currency = business.currencyCode;
   const canSeeProfit = can(business, 'finance.view_profit') && can(business, 'products.view_cost');
   const canGiveCredit = can(business, 'debts.record');
@@ -154,6 +154,17 @@ function Review({ cart, setCart, onBack }: { cart: CartLine[]; setCart: (c: Cart
   const [dueOn, setDueOn] = useState<string | null>(addDays(toDay(new Date()), 7));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // While the phone keyboard is open (typing the customer's name), the keypad
+  // and figures step aside so the name field stays in view.
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
 
   const amount = parseMoneyInput(raw, currency);
   const paidNow = paidRaw ? (parseMoneyInput(paidRaw, currency) ?? 0) : 0;
@@ -227,18 +238,46 @@ function Review({ cart, setCart, onBack }: { cart: CartLine[]; setCart: (c: Cart
       footer={
         <View style={styles.footer}>
           {error && <Notice tone="error" title={error} />}
-          <Keypad
-            compact={compact}
-            extraKey={currencies[currency].wholeUnitPrices ? '00' : '.'}
-            onKey={(key) => {
-              if (credit && active === 'paid') {
-                setPaidRaw((r) => applyAmountKey(r, key, currency));
-              } else {
-                setEdited(true);
-                setRaw((r) => applyAmountKey(r, key, currency));
-              }
-            }}
-          />
+          {/* The figure being typed sits on the keypad, so it never scrolls out of sight. */}
+          {typing ? null : credit ? (
+            <View style={styles.creditBlock} accessibilityLiveRegion="polite">
+              <View style={styles.figures}>
+                {figureBox('total', 'Sale total', raw)}
+                {figureBox('paid', 'Paid now', paidRaw)}
+              </View>
+              {owes != null && owes > 0 && (
+                <View style={[styles.pill, styles.center, { backgroundColor: colors.warnSoft }]}>
+                  <Text variant="labelStrong" tone="warn">
+                    {formatMoney(owes, currency)} will be owed
+                  </Text>
+                </View>
+              )}
+            </View>
+          ) : (
+            <View style={styles.amount} accessible accessibilityLiveRegion="polite" accessibilityLabel={`Amount received: ${amount ? formatMoney(amount, currency) : 'none yet'}`}>
+              <Text variant="label" tone="muted">
+                Amount received
+              </Text>
+              <Text variant={compact ? 'figureHero' : 'figureEntry'} tone={amount ? 'ink' : 'faint'} numberOfLines={1} adjustsFontSizeToFit>
+                {currencies[currency].symbol}
+                {raw ? formatMoneyInputAsTyped(raw, currency) : '0'}
+              </Text>
+            </View>
+          )}
+          {!typing && (
+            <Keypad
+              compact={compact}
+              extraKey={currencies[currency].wholeUnitPrices ? '00' : '.'}
+              onKey={(key) => {
+                if (credit && active === 'paid') {
+                  setPaidRaw((r) => applyAmountKey(r, key, currency));
+                } else {
+                  setEdited(true);
+                  setRaw((r) => applyAmountKey(r, key, currency));
+                }
+              }}
+            />
+          )}
           <Button
             label={missing ?? (credit ? `Record sale · ${formatMoney(owes!, currency)} owed` : `Record sale · ${formatMoney(amount!, currency)}`)}
             size="large"
@@ -297,32 +336,6 @@ function Review({ cart, setCart, onBack }: { cart: CartLine[]; setCart: (c: Cart
           />
         )}
 
-        {credit ? (
-          <View style={styles.creditBlock} accessibilityLiveRegion="polite">
-            <View style={styles.figures}>
-              {figureBox('total', 'Sale total', raw)}
-              {figureBox('paid', 'Paid now', paidRaw)}
-            </View>
-            {owes != null && owes > 0 && (
-              <View style={[styles.pill, styles.center, { backgroundColor: colors.warnSoft }]}>
-                <Text variant="labelStrong" tone="warn">
-                  {formatMoney(owes, currency)} will be owed
-                </Text>
-              </View>
-            )}
-          </View>
-        ) : (
-          <View style={styles.amount} accessible accessibilityLiveRegion="polite" accessibilityLabel={`Amount received: ${amount ? formatMoney(amount, currency) : 'none yet'}`}>
-            <Text variant="label" tone="muted">
-              Amount received
-            </Text>
-            <Text variant={compact ? 'figureHero' : 'figureEntry'} tone={amount ? 'ink' : 'faint'} numberOfLines={1} adjustsFontSizeToFit>
-              {currencies[currency].symbol}
-              {raw ? formatMoneyInputAsTyped(raw, currency) : '0'}
-            </Text>
-          </View>
-        )}
-
         {(canSeeProfit && result && amount) || (amount != null && edited && amount !== usual) ? (
           <View style={styles.center}>
             {canSeeProfit && result && amount ? (
@@ -363,7 +376,7 @@ const styles = StyleSheet.create({
   count: { width: 38, height: 38, borderRadius: radius.tile, alignItems: 'center', justifyContent: 'center' },
   line: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3] },
   flex: { flex: 1, gap: 2 },
-  amount: { alignItems: 'center', gap: space[2], marginVertical: space[2] },
+  amount: { alignItems: 'center', gap: space[1] },
   pill: { borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: space[1] },
   footer: { gap: space[2] },
   center: { alignItems: 'center', gap: space[2] },
