@@ -22,7 +22,7 @@ project. Costs are marked **💰**.
 | **12+ testers' Gmail addresses** | Collect | Friends, family, customers with **Android** phones. They must keep the test app installed for 14 days. |
 | **App icon 512×512 PNG** | ✅ In the project | `apps/mobile/assets/icon.png` (resize to 512×512 if Play asks). |
 | **Feature graphic 1024×500 PNG** | ✅ Ready | `docs/store/feature-graphic.png` (source: `docs/store/feature-graphic.html`). |
-| **2–8 phone screenshots** | Take them | From a phone running the test app: Home, record a sale, Debts, Ask Clario. |
+| **2–8 phone screenshots** | ✅ Ready (5) | `docs/store/screenshots/` — Home, record a sale, Stock, Debts, Activity (1080×2160, sample shop data). Add an Ask Clario one later from a real phone. |
 | **Google sign-in "published"** | Check | Google Cloud Console → *APIs & Services → OAuth consent screen* → status must be **In production** (not *Testing*), or only listed testers can sign in. |
 
 ---
