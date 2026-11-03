@@ -30,6 +30,18 @@ See every debt, what is overdue and what is due today. Record part payments and 
 TRACK YOUR EXPENSES
 Record transport, rent, electricity, salaries and more, so your profit is the real figure.
 
+SEE HOW YOU'RE DOING
+Charts of your daily profit and sales, your best sellers, and where your expenses went.
+
+WORK AS A TEAM
+Give staff or a manager their own sign-in with an invite code. Staff record sales without seeing your costs or profit.
+
+MORE THAN ONE BUSINESS
+Run several businesses from one account and switch between them.
+
+TAKE YOUR RECORDS WITH YOU
+Export your records, products and debts as a spreadsheet for Excel, Google Sheets or your accountant.
+
 ASK CLARIO
 Ask in plain English: "How did I do this week?" or "What should I restock?" Clario answers from your own records. Its AI runs on your phone, after a one-time 354 MB download, so your questions don't go to an AI company.
 

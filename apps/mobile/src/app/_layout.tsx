@@ -70,11 +70,13 @@ function Navigator() {
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && !hasBusiness}>
-          <Stack.Screen name="onboarding" />
-        </Stack.Protected>
         <Stack.Protected guard={hasBusiness}>
           <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        {/* Also reachable with a business: adding another one, or joining someone else's. */}
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="onboarding" />
+          <Stack.Screen name="join" />
         </Stack.Protected>
         <Stack.Screen name="auth-callback" />
       </Stack>

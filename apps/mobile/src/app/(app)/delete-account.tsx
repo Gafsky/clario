@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { signOut } from '@/auth/signIn';
-import { useCurrentBusiness } from '@/business/BusinessProvider';
+import { useBusiness } from '@/business/BusinessProvider';
 import { messageFor } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { space } from '@/theme/tokens';
@@ -11,8 +11,9 @@ import { Trash } from '@/ui/icons';
 // Apple and Google both require that people can delete their account from inside the app.
 // The database does the work (public.delete_my_account); this screen makes sure they mean it.
 export default function DeleteAccount() {
-  const business = useCurrentBusiness();
-  const owner = business.role === 'owner';
+  const { businesses } = useBusiness();
+  const owned = businesses.filter((b) => b.role === 'owner').map((b) => b.name);
+  const joined = businesses.filter((b) => b.role !== 'owner').map((b) => b.name);
   const [typed, setTyped] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,13 +38,14 @@ export default function DeleteAccount() {
           Delete your account
         </Text>
 
-        {owner ? (
+        {owned.length > 0 && (
           <Notice tone="error" title="This can’t be undone">
-            {`${business.name} and everything recorded in it (sales, stock, expenses and debts) will be deleted for good, for everyone in the business. Any other business you own is deleted too.`}
+            {`${owned.join(', ')} and everything recorded there (sales, stock, expenses and debts) will be deleted for good, for everyone in the business.`}
           </Notice>
-        ) : (
-          <Notice tone="warning" title="This can’t be undone">
-            {`Your access to ${business.name} ends. What you recorded there stays with the business, without your name or email.`}
+        )}
+        {joined.length > 0 && (
+          <Notice tone="warning" title={owned.length ? 'Businesses you work in' : 'This can’t be undone'}>
+            {`Your access to ${joined.join(', ')} ends. What you recorded stays with the business, without your name or email.`}
           </Notice>
         )}
 

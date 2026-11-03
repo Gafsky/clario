@@ -61,7 +61,8 @@
         "llama.rn",
         {}
       ],
-      "expo-document-picker"
+      "expo-document-picker",
+      "expo-sharing"
     ],
     "scheme": "clario",
     "experiments": {

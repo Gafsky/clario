@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '@/auth/AuthProvider';
+import { readCurrentBusiness, saveCurrentBusiness } from '@/lib/currentBusiness';
 import type { CurrencyCode } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 
@@ -18,12 +19,15 @@ export type Business = {
   permissions: ReadonlySet<string>;
 };
 
-type State =
-  | { status: 'loading'; business: null }
-  | { status: 'ready'; business: Business | null } // null = signed in but no business yet
-  | { status: 'error'; business: null };
+export type BusinessChoice = { id: string; name: string; role: Role };
 
-type Value = State & { reload: () => Promise<void> };
+type State =
+  | { status: 'loading'; business: null; businesses: BusinessChoice[] }
+  | { status: 'ready'; business: Business | null; businesses: BusinessChoice[] } // null = signed in but no business yet
+  | { status: 'error'; business: null; businesses: BusinessChoice[] };
+
+// reload(id) also opens that business, and remembers it for next time.
+type Value = State & { reload: (openBusinessId?: string) => Promise<void> };
 
 const BusinessContext = createContext<Value | null>(null);
 
@@ -39,48 +43,52 @@ type MembershipRow = {
   } | null;
 };
 
-// Loads the business the signed-in person belongs to. A failed request is an
+// Loads the businesses the signed-in person belongs to, and opens the one they last used. A failed request is an
 // error state (with retry) — never mistaken for "no business yet", which would
 // send an existing owner back through setup.
 export function BusinessProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const userId = session?.user.id;
-  const [state, setState] = useState<State>({ status: 'loading', business: null });
+  const [state, setState] = useState<State>({ status: 'loading', business: null, businesses: [] });
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (openBusinessId?: string) => {
     if (!userId) {
-      setState({ status: 'ready', business: null });
+      setState({ status: 'ready', business: null, businesses: [] });
       return;
     }
-    setState({ status: 'loading', business: null });
+    setState({ status: 'loading', business: null, businesses: [] });
+    if (openBusinessId) await saveCurrentBusiness(userId, openBusinessId);
+    const wanted = openBusinessId ?? (await readCurrentBusiness(userId));
     const { data, error } = await supabase
       .from('business_members')
       .select('role, businesses(id, name, business_type, country_code, currency_code, timezone)')
       .eq('user_id', userId)
       .eq('status', 'active')
       .order('joined_at', { ascending: true })
-      .limit(1)
       .returns<MembershipRow[]>();
 
     if (error) {
       console.warn('[business] load failed', error);
-      setState({ status: 'error', business: null });
+      setState({ status: 'error', business: null, businesses: [] });
       return;
     }
-    const row = data?.[0];
+    const rows = (data ?? []).filter((r) => r.businesses);
+    const businesses = rows.map((r) => ({ id: r.businesses!.id, name: r.businesses!.name, role: r.role }));
+    const row = rows.find((r) => r.businesses!.id === wanted) ?? rows[0];
     const b = row?.businesses;
     let permissions: ReadonlySet<string> = new Set();
     if (b) {
       const perms = await supabase.from('role_permissions').select('permission').eq('role', row.role);
       if (perms.error) {
         console.warn('[business] permissions failed', perms.error);
-        setState({ status: 'error', business: null });
+        setState({ status: 'error', business: null, businesses: [] });
         return;
       }
       permissions = new Set(perms.data.map((p: { permission: string }) => p.permission));
     }
     setState({
       status: 'ready',
+      businesses,
       business: b
         ? {
             id: b.id,

@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text as RNText, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import * as Localization from 'expo-localization';
+import { router, useLocalSearchParams } from 'expo-router';
 import { displayNameOf, useAuth } from '@/auth/AuthProvider';
 import { signOut } from '@/auth/signIn';
 import { useBusiness } from '@/business/BusinessProvider';
@@ -30,6 +31,7 @@ export default function Onboarding() {
   const { colors } = useTheme();
   const { session } = useAuth();
   const { reload } = useBusiness();
+  const adding = useLocalSearchParams<{ add?: string }>().add === '1'; // another business, not the first
   const firstName = displayNameOf(session).split(/[\s@]/)[0];
 
   const locale = Localization.getLocales()[0];
@@ -69,14 +71,16 @@ export default function Onboarding() {
     if (rpcError) {
       console.warn('[onboarding] create_business failed', rpcError);
       setError(
-        /fetch|network/i.test(rpcError.message)
+        /plus_required/.test(rpcError.message)
+          ? 'More than one business is part of Clario Plus.'
+          : /fetch|network/i.test(rpcError.message)
           ? 'Couldn’t reach Clario. Check your connection and try again — nothing was created twice.'
           : 'Couldn’t create your business. Please try again.',
       );
       setSaving(false);
       return;
     }
-    await reload(); // the app moves to Home once the business is found
+    await reload(businessId); // the app moves to Home once the business is found
   };
 
   const next = () => {
@@ -90,6 +94,8 @@ export default function Onboarding() {
       <View style={styles.headerRow}>
         {step > 0 ? (
           <IconButton icon={ArrowLeft} label="Back" onPress={() => setStep(step - 1)} />
+        ) : adding ? (
+          <IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />
         ) : (
           <View style={styles.headerSpacer} />
         )}
@@ -126,9 +132,11 @@ export default function Onboarding() {
       {step === 0 && (
         <View style={styles.step}>
           <View style={styles.intro}>
-            <Text variant="labelStrong" tone="brand">
-              Welcome, {firstName}
-            </Text>
+            {!adding && (
+              <Text variant="labelStrong" tone="brand">
+                Welcome, {firstName}
+              </Text>
+            )}
             <Text variant="title" accessibilityRole="header">
               What’s your business called?
             </Text>
@@ -148,7 +156,12 @@ export default function Onboarding() {
             returnKeyType="next"
             onSubmitEditing={next}
           />
-          <Button label="Not you? Sign out" variant="quiet" onPress={() => signOut()} />
+          {!adding && (
+            <>
+              <Button label="Work for a business? Join with a code" variant="quiet" onPress={() => router.push('/join')} />
+              <Button label="Not you? Sign out" variant="quiet" onPress={() => signOut()} />
+            </>
+          )}
         </View>
       )}
 
