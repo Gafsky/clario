@@ -102,9 +102,7 @@ While waiting, do Part 6.
 
 Play Console → your app → **Grow → Store presence → Main store listing**:
 
-- **Short description** (max 80 characters), e.g.
-  *"Track sales, stock, expenses and debts. Know your real profit every day."*
-- **Full description** — what Clario does, in plain words.
+- **Short and full description**: copy from `docs/store/LISTING.md`.
 - Upload the **icon**, **feature graphic** and **screenshots**.
 
 Play Console → **Policy and programs → App content** — complete every item:
@@ -130,6 +128,13 @@ usually replies within a few days. Then:
 
 **Test and release → Production → Create new release → Add from library**
 (choose the build that was in closed testing) → **Review → Start rollout**.
+
+---
+
+## Before going public (both stores)
+
+- Someone has received a real Ask Clario answer on a real phone. The store text describes this feature.
+- Supabase → Authentication → URL Configuration: remove `exp://**` from the redirect list. Supabase → Providers → Apple: remove `host.exp.Exponent`. These only exist so the app can be tried in Expo Go.
 
 ---
 

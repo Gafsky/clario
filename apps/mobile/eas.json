@@ -32,6 +32,19 @@
       "cache": {
         "disabled": true
       }
+    },
+    "ios-check": {
+      "environment": "preview",
+      "distribution": "internal",
+      "ios": {
+        "simulator": true
+      },
+      "env": {
+        "EXPO_PUBLIC_TEST_BUILD": "1"
+      },
+      "cache": {
+        "disabled": true
+      }
     }
   },
   "submit": {

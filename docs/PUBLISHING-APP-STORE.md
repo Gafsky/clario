@@ -12,20 +12,22 @@ order. Costs are marked **💰**.
 
 ---
 
-## Part 0: What must be done in the app first (development work)
+## Part 0: What is ready, and what still needs doing
 
-These are not finished yet. Apple will reject the app without them. Ask for
-them to be built before Part 4.
+**Ready, nothing to do:**
+- "Delete my account" in the app, and the page at https://clario-legal.netlify.app/delete-account/
+- Apple sign-in settings for the real app ()
+- iPhone only, so no iPad screenshots are needed; Clario still opens on iPads
+- No special encryption setting (Apple's export question is answered automatically)
+- iPhone screenshots:  (1290 × 2796)
+- Store text: - Support page: https://clario-legal.netlify.app/support/
+
+**Needs doing after Part 1, because it needs your Apple account:**
 
 | Item | Why |
 |---|---|
-| **Cancel Apple sign-in when an account is deleted** | "Delete my account" is built, but Apple also expects the app to tell Apple to revoke its sign-in for that person when they delete their account. This needs a small server function and a private key from the Apple account (after Part 1). |
-| **Apple sign-in switched on for the real app** | The app has a "Continue with Apple" button, but the build setting (`usesAppleSignIn`) and the Supabase Apple setting still point at the Expo Go test app. Both must use `com.saadaiautomation.clario`. |
-| **iPhone only (no iPad)** | The project currently says it supports iPad, which would force you to make iPad screenshots too. Switching it to iPhone-only avoids that. Clario still opens on iPads. |
-| **"No special encryption" setting** | Clario only uses normal HTTPS. One setting (`ITSAppUsesNonExemptEncryption: false`) answers Apple's export question automatically on every upload. |
-| **First iPhone test build** | Clario has only been built for Android so far. The first iPhone build may need small fixes (especially for the on-phone AI). |
-| **iPhone-size screenshots** | Apple needs **6.9-inch iPhone** screenshots (1320 × 2868 or 1290 × 2796). The Google ones are the wrong size. |
-| **Support web page** | Apple asks for a **Support URL** (a web page, not an email). A simple page on the Clario Netlify site will do. |
+| **Cancel Apple sign-in when an account is deleted** | Apple expects the app to tell Apple to revoke its sign-in when someone deletes their account. This needs a small server function and a private key from your Apple account. Ask for it to be built before Part 6. |
+| **Test sign-in and the AI on a real iPhone** | Part 4. Neither can be checked without TestFlight. |
 
 ---
 
@@ -118,10 +120,9 @@ App Store Connect → your app → **App Store** tab → **iOS App 1.0**:
 
 | Field | What to enter |
 |---|---|
-| **Screenshots** | 6.9-inch iPhone screenshots (3–10). |
-| **Promotional text / Description** | Same idea as the Google Play text: track sales, stock, expenses and debts; know your real profit every day. |
-| **Keywords** (100 characters) | e.g. `sales,stock,inventory,profit,expenses,debts,shop,business,bookkeeping,naira` |
-| **Support URL** | The Clario support page (see Part 0). |
+| **Screenshots** | Upload , in order. |
+| **Subtitle, promotional text, description, keywords** | Copy from . |
+| **Support URL** | https://clario-legal.netlify.app/support/ |
 | **Marketing URL** | Optional. |
 | **Copyright** | `2026 SAAD AI AUTOMATION` |
 | **Build** | Choose the build you tested in TestFlight. |
