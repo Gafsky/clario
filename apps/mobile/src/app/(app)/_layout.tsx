@@ -21,6 +21,7 @@ export default function AppLayout() {
       <Stack.Screen name="debt/[id]/edit" options={{ presentation: 'modal' }} />
       <Stack.Screen name="account" />
       <Stack.Screen name="delete-account" />
+      <Stack.Screen name="reports" />
       <Stack.Screen name="plus" />
       <Stack.Screen name="design" />
     </Stack>

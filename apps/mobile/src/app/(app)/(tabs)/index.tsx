@@ -16,7 +16,7 @@ import { initialsOf } from '@/lib/names';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Card, Icon, IconButton, Money, Row, Screen, Segmented, StateView, Text, Tile } from '@/ui';
-import { ArrowUpRight, Bank, Check, HandCoins, Package, Receipt, Tag, User, Warning, WifiSlash, type IconProps } from '@/ui/icons';
+import { ArrowUpRight, Bank, ChartBar, Check, HandCoins, Package, Receipt, Tag, User, Warning, WifiSlash, type IconProps } from '@/ui/icons';
 
 const periods = [
   { value: 'today', label: 'Today' },
@@ -102,6 +102,12 @@ export default function Home() {
             { key: 'debt', label: 'Debts', icon: User, onPress: () => router.push('/debts'), accessibilityLabel: 'See who owes you' },
           ]}
         />
+
+        {can(business, 'sales.view_all') && (
+          <Card>
+            <Row leading={<Tile icon={ChartBar} tone="brand" />} title="Reports" detail="Daily profit, best sellers and expenses" onPress={() => router.push('/reports')} />
+          </Card>
+        )}
 
         {data && ((data.current.owner_withdrawals_minor ?? 0) > 0 || (data.current.financing_in_minor ?? 0) > 0) && (
           <Card title="Outside your profit">
