@@ -19,7 +19,7 @@ them to be built before Part 4.
 
 | Item | Why |
 |---|---|
-| **"Delete my account" inside the app** | Apple rule 5.1.1(v): any app where people create an account must let them delete it **from inside the app**. Emailing support is not enough. (Google Play has the same rule.) |
+| **Cancel Apple sign-in when an account is deleted** | "Delete my account" is built, but Apple also expects the app to tell Apple to revoke its sign-in for that person when they delete their account. This needs a small server function and a private key from the Apple account (after Part 1). |
 | **Apple sign-in switched on for the real app** | The app has a "Continue with Apple" button, but the build setting (`usesAppleSignIn`) and the Supabase Apple setting still point at the Expo Go test app. Both must use `com.saadaiautomation.clario`. |
 | **iPhone only (no iPad)** | The project currently says it supports iPad, which would force you to make iPad screenshots too. Switching it to iPhone-only avoids that. Clario still opens on iPads. |
 | **"No special encryption" setting** | Clario only uses normal HTTPS. One setting (`ITSAppUsesNonExemptEncryption: false`) answers Apple's export question automatically on every upload. |

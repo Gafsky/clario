@@ -23,7 +23,7 @@ project. Costs are marked **💰**.
 | **App icon 512×512 PNG** | ✅ In the project | `apps/mobile/assets/icon.png` (resize to 512×512 if Play asks). |
 | **Feature graphic 1024×500 PNG** | ✅ Ready | `docs/store/feature-graphic.png` (source: `docs/store/feature-graphic.html`). |
 | **2–8 phone screenshots** | ✅ Ready (5) | `docs/store/screenshots/` — Home, record a sale, Stock, Debts, Activity (1080×2160, sample shop data). Add an Ask Clario one later from a real phone. |
-| **Account deletion** | ❌ Needs building | Google requires a way to delete the account **inside the app** and a **web page** explaining how to request deletion (asked for in the Data safety form). |
+| **Account deletion** | ✅ Built | In the app: **Your account → Delete my account**. Web page for the Data safety form: **https://clario-legal.netlify.app/delete-account/** |
 | **Google sign-in "published"** | Check | Google Cloud Console → *APIs & Services → OAuth consent screen* → status must be **In production** (not *Testing*), or only listed testers can sign in. |
 
 ---
@@ -116,7 +116,7 @@ Play Console → **Policy and programs → App content** — complete every item
 | **Ads** | No ads. |
 | **Content rating** | Fill the questionnaire (business/productivity app, no violence etc.). |
 | **Target audience** | 18 and over. |
-| **Data safety** | Collected: **name, email address** (account), **user-generated business records** (sales, products, expenses, debts — "Financial info / other"). Purpose: app functionality. Encrypted in transit: **Yes**. Users can request deletion: **Yes** (via support email). Not shared with third parties for ads. |
+| **Data safety** | Collected: **name, email address** (account), **user-generated business records** (sales, products, expenses, debts — "Financial info / other"). Purpose: app functionality. Encrypted in transit: **Yes**. Users can request deletion: **Yes** (in the app, or at https://clario-legal.netlify.app/delete-account/). Not shared with third parties for ads. |
 | **Financial features** | Clario is a bookkeeping/business tool — it does not provide loans, banking or payments to others. |
 | **Government / news / health apps** | No. |
 

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { displayNameOf, useAuth } from '@/auth/AuthProvider';
 import { signOut } from '@/auth/signIn';
 import { useCurrentBusiness } from '@/business/BusinessProvider';
+import { TEST_BUILD } from '@/lib/build';
 import { countryByCode } from '@/lib/countries';
 import { currencies } from '@/lib/money';
 import { phoneTimezone } from '@/lib/phoneTimezone';
@@ -75,14 +76,16 @@ export default function Account() {
           />
         </Card>
 
-        <Card title="While Clario is being built">
-          <Row
-            leading={<Tile icon={Info} tone="brand" />}
-            title="Design gallery"
-            detail="Every building block and state"
-            onPress={() => router.push('/design')}
-          />
-        </Card>
+        {TEST_BUILD && (
+          <Card title="While Clario is being built">
+            <Row
+              leading={<Tile icon={Info} tone="brand" />}
+              title="Design gallery"
+              detail="Every building block and state"
+              onPress={() => router.push('/design')}
+            />
+          </Card>
+        )}
 
         <Button
           label="Sign out of this phone"
@@ -96,6 +99,7 @@ export default function Account() {
             // The session listener moves the app back to the sign-in screen.
           }}
         />
+        <Button label="Delete my account" variant="quiet" onPress={() => router.push('/delete-account')} />
       </View>
     </Screen>
   );

@@ -6,6 +6,7 @@ import { hasPlusAccess } from '@/features/plan/plan';
 import { usePlan } from '@/features/plan/usePlan';
 import { router } from 'expo-router';
 import { can, useCurrentBusiness } from '@/business/BusinessProvider';
+import { TEST_BUILD } from '@/lib/build';
 import { messageFor } from '@/lib/errors';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, space } from '@/theme/tokens';
@@ -26,9 +27,6 @@ const LOOKUP_LABEL: Record<string, string> = {
 };
 
 const SUGGESTIONS = ['How did I do this week?', 'What should I restock?', 'Who owes me money?'];
-
-// Tester builds (eas.json "test" profile) show error details and the file picker; store builds don't.
-const TEST_BUILD = process.env.EXPO_PUBLIC_TEST_BUILD === '1';
 
 export default function Assistant() {
   const business = useCurrentBusiness();

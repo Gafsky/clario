@@ -21,6 +21,7 @@ export { PlusIcon as Plus } from 'phosphor-react-native/src/icons/Plus';
 export { ReceiptIcon as Receipt } from 'phosphor-react-native/src/icons/Receipt';
 export { SignOutIcon as SignOut } from 'phosphor-react-native/src/icons/SignOut';
 export { TagIcon as Tag } from 'phosphor-react-native/src/icons/Tag';
+export { TrashIcon as Trash } from 'phosphor-react-native/src/icons/Trash';
 export { UserIcon as User } from 'phosphor-react-native/src/icons/User';
 export { WarningIcon as Warning } from 'phosphor-react-native/src/icons/Warning';
 export { WarningCircleIcon as WarningCircle } from 'phosphor-react-native/src/icons/WarningCircle';
