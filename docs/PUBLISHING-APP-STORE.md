@@ -16,11 +16,12 @@ order. Costs are marked **💰**.
 
 **Ready, nothing to do:**
 - "Delete my account" in the app, and the page at https://clario-legal.netlify.app/delete-account/
-- Apple sign-in settings for the real app ()
+- Apple sign-in settings for the real app (`com.saadaiautomation.clario`)
 - iPhone only, so no iPad screenshots are needed; Clario still opens on iPads
 - No special encryption setting (Apple's export question is answered automatically)
-- iPhone screenshots:  (1290 × 2796)
-- Store text: - Support page: https://clario-legal.netlify.app/support/
+- iPhone screenshots: `docs/store/screenshots-iphone/` (1290 × 2796)
+- Store text: `docs/store/LISTING.md`
+- Support page: https://clario-legal.netlify.app/support/
 
 **Needs doing after Part 1, because it needs your Apple account:**
 
@@ -120,8 +121,8 @@ App Store Connect → your app → **App Store** tab → **iOS App 1.0**:
 
 | Field | What to enter |
 |---|---|
-| **Screenshots** | Upload , in order. |
-| **Subtitle, promotional text, description, keywords** | Copy from . |
+| **Screenshots** | Upload `docs/store/screenshots-iphone/`, in order. |
+| **Subtitle, promotional text, description, keywords** | Copy from `docs/store/LISTING.md`. |
 | **Support URL** | https://clario-legal.netlify.app/support/ |
 | **Marketing URL** | Optional. |
 | **Copyright** | `2026 SAAD AI AUTOMATION` |
