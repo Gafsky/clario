@@ -1,0 +1,47 @@
+# Daily copy of Clario's database, kept for 30 days as a private download on this
+# repository's Actions page. Supabase's free plan has no automatic backups.
+# How to restore: docs/BACKUPS.md
+name: Database backup
+
+on:
+  schedule:
+    - cron: '0 1 * * *' # 02:00 in Lagos
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Structure (tables, functions, rules, roles)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir backup
+          supabase db dump --db-url "$DB_URL" -f backup/roles.sql --role-only
+          supabase db dump --db-url "$DB_URL" -f backup/schema.sql
+
+      - name: Data (records, sign-ins, migration history)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          docker run --rm -v "$PWD/backup:/backup" postgres:17 \
+            pg_dump "$DB_URL" --data-only --format=custom --no-owner \
+              --schema=public --schema=private --schema=auth --schema=supabase_migrations \
+              --file=/backup/data.dump
+          ls -la backup
+          test -s backup/schema.sql && test -s backup/data.dump
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clario-backup-${{ github.run_number }}
+          path: backup/
+          retention-days: 30
