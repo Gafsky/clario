@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo-google-fonts/familjen-grotesk": "^0.4.2",
     "@supabase/supabase-js": "^2.117.3",
+    "decode-uri-component": "file:./vendor/decode-uri-component",
     "expo": "~57.0.30",
     "expo-apple-authentication": "~57.0.2",
     "expo-constants": "~57.0.21",
@@ -58,6 +59,6 @@
     "llama.rn@0.13.0-rc.7": true
   },
   "overrides": {
-    "decode-uri-component": "file:./vendor/decode-uri-component"
+    "decode-uri-component": "$decode-uri-component"
   }
 }
