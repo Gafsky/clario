@@ -7,6 +7,7 @@ import { Button, Field, Notice, Screen, ScreenHeader, Text } from '@/ui';
 
 function joinError(message: string): string {
   if (/already_member/.test(message)) return 'You’re already part of this business.';
+  if (/too_many_attempts/.test(message)) return 'Too many wrong codes. Wait an hour, then try again.';
   if (/invite_invalid/.test(message)) return 'That code isn’t right, or it has expired or been used. Ask for a new one.';
   if (/plus_required/.test(message)) return 'This business can’t add people right now. Ask the owner about Clario Plus.';
   return 'Couldn’t join. Check your internet connection and try again.';
@@ -24,8 +25,9 @@ export default function Join() {
     setJoining(true);
     setError(null);
     const { data, error: failed } = await supabase.rpc('join_business', { p_code: code });
-    if (failed) {
-      setError(joinError(failed.message));
+    // A wrong, used or expired code comes back empty (the database counts wrong tries).
+    if (failed || !data) {
+      setError(joinError(failed?.message ?? 'invite_invalid'));
       setJoining(false);
       return;
     }

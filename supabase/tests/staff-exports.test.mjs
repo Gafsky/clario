@@ -42,7 +42,7 @@ test('an invite code lets someone join once, with the chosen role', async () => 
   assert.deepEqual(members.map((m) => m.role), ['owner', 'staff']);
 
   const second = await createUser(db);
-  await assert.rejects(join(second, code), /invite_invalid/);
+  assert.equal(await join(second, code), null);
   assert.equal((await as(db, owner, (tx) => rows(tx, `select * from public.list_staff_invites($1)`, [biz]))).length, 0);
 });
 
@@ -57,16 +57,16 @@ test('codes are never stored as typed', async () => {
 test('wrong, canceled and expired codes get the same refusal', async () => {
   const { owner, biz } = await shop();
   const user = await createUser(db);
-  await assert.rejects(join(user, 'WRONG234'), /invite_invalid/);
+  assert.equal(await join(user, 'WRONG234'), null);
 
   const canceled = await invite(owner, biz);
   const [{ id }] = await as(db, owner, (tx) => rows(tx, `select * from public.list_staff_invites($1)`, [biz]));
   await as(db, owner, (tx) => tx.query(`select public.cancel_staff_invite($1)`, [id]));
-  await assert.rejects(join(user, canceled), /invite_invalid/);
+  assert.equal(await join(user, canceled), null);
 
   const old = await invite(owner, biz);
   await db.query(`update public.business_invites set expires_at = now() - interval '1 minute' where business_id = $1 and canceled_at is null`, [biz]);
-  await assert.rejects(join(user, old), /invite_invalid/);
+  assert.equal(await join(user, old), null);
 });
 
 test('only the owner manages people; staff and outsiders cannot', async () => {
@@ -127,7 +127,7 @@ test('deleting the business removes its invites; a deleted owner leaves nothing 
   const code = await invite(owner, biz);
   await as(db, owner, (tx) => tx.query(`select public.delete_my_account()`));
   assert.equal((await db.query(`select count(*)::int as n from public.business_invites where business_id = $1`, [biz])).rows[0].n, 0);
-  await assert.rejects(join(await createUser(db), code), /invite_invalid/);
+  assert.equal(await join(await createUser(db), code), null);
 });
 
 test('exports contain the records, costs only for those who may see them', async () => {
@@ -157,4 +157,17 @@ test('staff and outsiders cannot export; exports need Clario Plus after the free
   await assert.rejects(exportOf(owner, biz, 'everything'));
   await endFreePeriod(biz);
   await assert.rejects(exportOf(owner, biz, 'records'), /plus_required/);
+});
+
+test('after 10 wrong codes in an hour, even a right code is refused for that person', async () => {
+  const { owner, biz } = await shop();
+  const guesser = await createUser(db);
+  for (let i = 0; i < 10; i++) assert.equal(await join(guesser, 'WRONG' + String(i).padStart(3, '2')), null);
+  const code = await invite(owner, biz);
+  await assert.rejects(join(guesser, code), /too_many_attempts/);
+  // Someone else is not affected, and the code still works for them.
+  assert.equal(await join(await createUser(db), code), biz);
+  // An hour later the guesser may try again.
+  await db.query(`update public.join_attempts set attempted_at = now() - interval '61 minutes' where user_id = $1`, [guesser]);
+  assert.equal(await join(guesser, await invite(owner, biz)), biz);
 });

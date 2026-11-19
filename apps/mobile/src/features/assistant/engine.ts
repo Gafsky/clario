@@ -23,6 +23,8 @@ import TOOLS from './tools.json';
 export const AI_MODEL = {
   version: 'v4-trim-0.8b-q4_k_m',
   bytes: 353_888_928,
+  // Fingerprint of the published file: a damaged or swapped download is refused.
+  md5: 'e860e053520ef1ade793b9b700cdcb22',
   // Where the app downloads it from (Clario's model page on Hugging Face).
   url: 'https://huggingface.co/Gafsky/clario-ai/resolve/main/clario-0.8b-v4-trim-q4_k_m.gguf' as string | null,
 };
@@ -62,8 +64,8 @@ export type DownloadProgress = { receivedMb: number; totalMb: number; fraction: 
 export type ModelDownload = { done: Promise<void>; pause: () => Promise<void>; cancel: () => void };
 
 // Downloads the AI file inside the app, with progress. It's written to a
-// temporary file first and only becomes the AI file once complete and the
-// right size, so an interrupted download is never mistaken for a good one.
+// temporary file first and only becomes the AI file once complete, the right
+// size and the right fingerprint, so a broken or altered download is never used.
 export function downloadModel(onProgress: (p: DownloadProgress) => void): ModelDownload {
   if (!AI_MODEL.url) throw new UserFacingError('The AI download isn’t available in this version yet.');
   if (aiFiles().partial.exists) aiFiles().partial.delete();
@@ -82,6 +84,10 @@ export function downloadModel(onProgress: (p: DownloadProgress) => void): ModelD
     if (!aiFiles().partial.exists || aiFiles().partial.size !== AI_MODEL.bytes) {
       if (aiFiles().partial.exists) aiFiles().partial.delete();
       throw new UserFacingError('The download didn’t finish properly. Tap Download to try again.');
+    }
+    if (aiFiles().partial.info({ md5: true }).md5 !== AI_MODEL.md5) {
+      aiFiles().partial.delete();
+      throw new UserFacingError('The downloaded AI file was damaged. Tap Download to try again.');
     }
     await unloadModel();
     if (!aiFiles().dir.exists) aiFiles().dir.create({ intermediates: true });

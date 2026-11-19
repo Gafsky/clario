@@ -24,7 +24,7 @@ function friendly(error: unknown): SignInError {
   return new SignInError('Sign-in didn’t work. Please try again.');
 }
 
-// Google: secure browser sheet + PKCE. Works in Expo Go and in release builds.
+// Google: secure browser sheet + PKCE.
 export async function signInWithGoogle(): Promise<SignInResult> {
   try {
     const redirectTo = Linking.createURL('auth-callback');
