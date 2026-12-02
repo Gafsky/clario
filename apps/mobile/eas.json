@@ -45,6 +45,13 @@
       "cache": {
         "disabled": true
       }
+    },
+    "production-apk": {
+      "extends": "production",
+      "android": {
+        "buildType": "apk",
+        "gradleCommand": ":app:assembleRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease"
+      }
     }
   },
   "submit": {
