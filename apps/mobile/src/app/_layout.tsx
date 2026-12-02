@@ -1,3 +1,4 @@
+import '@/demo/install'; // must stay first: the web demo answers the app's requests before anything connects
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { router, Stack, type Href } from 'expo-router';
