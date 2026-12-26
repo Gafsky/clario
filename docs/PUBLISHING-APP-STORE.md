@@ -15,13 +15,13 @@ order. Costs are marked **💰**.
 ## Part 0: What is ready, and what still needs doing
 
 **Ready, nothing to do:**
-- "Delete my account" in the app, and the page at https://clario-legal.netlify.app/delete-account/
+- "Delete my account" in the app, and the page at https://clario.saadabdulgafar049.workers.dev/delete-account/
 - Apple sign-in settings for the real app (`com.saadaiautomation.clario`)
 - iPhone only, so no iPad screenshots are needed; Clario still opens on iPads
 - No special encryption setting (Apple's export question is answered automatically)
 - iPhone screenshots: `docs/store/screenshots-iphone/` (1290 × 2796)
 - Store text: `docs/store/LISTING.md`
-- Support page: https://clario-legal.netlify.app/support/
+- Support page: https://clario.saadabdulgafar049.workers.dev/support/
 
 **Needs doing after Part 1, because it needs your Apple account:**
 
@@ -123,7 +123,7 @@ App Store Connect → your app → **App Store** tab → **iOS App 1.0**:
 |---|---|
 | **Screenshots** | Upload `docs/store/screenshots-iphone/`, in order. |
 | **Subtitle, promotional text, description, keywords** | Copy from `docs/store/LISTING.md`. |
-| **Support URL** | https://clario-legal.netlify.app/support/ |
+| **Support URL** | https://clario.saadabdulgafar049.workers.dev/support/ |
 | **Marketing URL** | Optional. |
 | **Copyright** | `2026 SAAD AI AUTOMATION` |
 | **Build** | Choose the build you tested in TestFlight. |
@@ -136,7 +136,7 @@ App Store Connect → your app → **App Store** tab → **iOS App 1.0**:
   result is **4+**.
 
 **App Privacy** (left menu) → **Privacy Policy URL**:
-`https://clario-legal.netlify.app/privacy/` → **Get Started**:
+`https://clario.saadabdulgafar049.workers.dev/privacy/` → **Get Started**:
 - Data collected: **Contact info → Name, Email address**; **Financial info →
   Other financial info** (business records); **User content → Other user
   content**.
@@ -192,5 +192,5 @@ in Nigeria.
 | Apple account & app | developer.apple.com, appstoreconnect.apple.com |
 | iPhone builds & signing certificates | expo.dev, account **gafsky**, project **clario** |
 | Bundle ID | `com.saadaiautomation.clario` |
-| Privacy policy | https://clario-legal.netlify.app/privacy/ |
+| Privacy policy | https://clario.saadabdulgafar049.workers.dev/privacy/ |
 | Google Play guide | `docs/PUBLISHING-GOOGLE-PLAY.md` |

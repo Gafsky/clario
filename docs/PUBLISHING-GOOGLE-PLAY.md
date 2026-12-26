@@ -17,13 +17,13 @@ project. Costs are marked **💰**.
 
 | Item | Status | What to do |
 |---|---|---|
-| **Privacy policy web page** | ✅ Live | **https://clario-legal.netlify.app/privacy/** (source: `website/privacy/index.html`; update with `npx netlify-cli deploy --prod --dir website --no-build --site a5cd7961-08c3-4ac5-b138-c2c3f7980a6b`). |
+| **Privacy policy web page** | ✅ Live | **https://clario.saadabdulgafar049.workers.dev/privacy/** (source: `website/privacy/index.html`; update with `npx wrangler deploy` from the repo root; Cloudflare Worker "clario", see wrangler.jsonc). |
 | **Support email** | ✅ Chosen | abdulgafarsaad89@gmail.com |
 | **12+ testers' Gmail addresses** | Collect | Friends, family, customers with **Android** phones. They must keep the test app installed for 14 days. |
 | **App icon 512×512 PNG** | ✅ In the project | `apps/mobile/assets/icon.png` (resize to 512×512 if Play asks). |
 | **Feature graphic 1024×500 PNG** | ✅ Ready | `docs/store/feature-graphic.png` (source: `docs/store/feature-graphic.html`). |
 | **2–8 phone screenshots** | ✅ Ready (5) | `docs/store/screenshots/` — Home, record a sale, Stock, Debts, Activity (1080×2160, sample shop data). Add an Ask Clario one later from a real phone. |
-| **Account deletion** | ✅ Built | In the app: **Your account → Delete my account**. Web page for the Data safety form: **https://clario-legal.netlify.app/delete-account/** |
+| **Account deletion** | ✅ Built | In the app: **Your account → Delete my account**. Web page for the Data safety form: **https://clario.saadabdulgafar049.workers.dev/delete-account/** |
 | **Google sign-in "published"** | Check | Google Cloud Console → *APIs & Services → OAuth consent screen* → status must be **In production** (not *Testing*), or only listed testers can sign in. |
 
 ---
@@ -114,7 +114,7 @@ Play Console → **Policy and programs → App content** — complete every item
 | **Ads** | No ads. |
 | **Content rating** | Fill the questionnaire (business/productivity app, no violence etc.). |
 | **Target audience** | 18 and over. |
-| **Data safety** | Collected: **name, email address** (account), **user-generated business records** (sales, products, expenses, debts — "Financial info / other"). Purpose: app functionality. Encrypted in transit: **Yes**. Users can request deletion: **Yes** (in the app, or at https://clario-legal.netlify.app/delete-account/). Not shared with third parties for ads. |
+| **Data safety** | Collected: **name, email address** (account), **user-generated business records** (sales, products, expenses, debts — "Financial info / other"). Purpose: app functionality. Encrypted in transit: **Yes**. Users can request deletion: **Yes** (in the app, or at https://clario.saadabdulgafar049.workers.dev/delete-account/). Not shared with third parties for ads. |
 | **Financial features** | Clario is a bookkeeping/business tool — it does not provide loans, banking or payments to others. |
 | **Government / news / health apps** | No. |
 

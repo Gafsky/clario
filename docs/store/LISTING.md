@@ -9,7 +9,7 @@ Only claims what the app does today. Add features here as they ship.
 **Short description (72/80):**
 Track sales, stock, expenses and debts. Know your real profit every day.
 
-**Category:** Business · **Contact email:** abdulgafarsaad89@gmail.com · **Website:** https://clario-legal.netlify.app/support/
+**Category:** Business · **Contact email:** abdulgafarsaad89@gmail.com · **Website:** https://clario.saadabdulgafar049.workers.dev/support/
 
 **Full description:**
 
@@ -64,8 +64,8 @@ Record sales, stock, expenses and debts on your phone, and see what your busines
 **Keywords (98/100):**
 sales,stock,inventory,profit,expenses,debts,shop,business,bookkeeping,naira,records,small business
 
-**Support URL:** https://clario-legal.netlify.app/support/
+**Support URL:** https://clario.saadabdulgafar049.workers.dev/support/
 
-**Privacy policy URL:** https://clario-legal.netlify.app/privacy/
+**Privacy policy URL:** https://clario.saadabdulgafar049.workers.dev/privacy/
 
 **Description:** the same as the Google Play full description above.

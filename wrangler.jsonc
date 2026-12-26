@@ -1,0 +1,12 @@
+// Cloudflare hosting: a Worker that only serves the website's files (moved from Netlify 2026-12-26).
+// Address: https://clario.saadabdulgafar049.workers.dev
+{
+  "name": "clario",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./website",
+    "html_handling": "auto-trailing-slash"
+  }
+}

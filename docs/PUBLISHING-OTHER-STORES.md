@@ -20,22 +20,22 @@ If Google generates a new key instead, people would have to uninstall and reinst
 
 | Item | Where |
 |---|---|
-| App file (APK) | The latest one on https://clario-legal.netlify.app/download/ (also on github.com/Gafsky/clario-download/releases) |
+| App file (APK) | The latest one on https://clario.saadabdulgafar049.workers.dev/download/ (also on github.com/Gafsky/clario-download/releases) |
 | App file (AAB), if a store asks for it | Ask for a fresh `production` build |
 | Icon 512×512 | `apps/mobile/assets/icon.png` |
 | Feature graphic 1024×500 | `docs/store/feature-graphic.png` |
 | Screenshots | `docs/store/screenshots/` |
 | Short and full description | `docs/store/LISTING.md` |
-| Privacy policy | https://clario-legal.netlify.app/privacy/ |
-| Delete-account page | https://clario-legal.netlify.app/delete-account/ |
-| Support | https://clario-legal.netlify.app/support/ · abdulgafarsaad89@gmail.com |
+| Privacy policy | https://clario.saadabdulgafar049.workers.dev/privacy/ |
+| Delete-account page | https://clario.saadabdulgafar049.workers.dev/delete-account/ |
+| Support | https://clario.saadabdulgafar049.workers.dev/support/ · abdulgafarsaad89@gmail.com |
 | Category | Business (or Finance) |
 | Price | Free |
 | For reviewers | "Sign in with any Google account; a new business is created on first sign-in." |
 
 ## 1. Our own website (live)
 
-https://clario-legal.netlify.app/download/ — anyone can download it today. Share
+https://clario.saadabdulgafar049.workers.dev/download/ — anyone can download it today. Share
 this link on WhatsApp, Instagram and with customers.
 
 ## 2. Huawei AppGallery (confirmed for individuals in Nigeria)
