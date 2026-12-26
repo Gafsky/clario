@@ -11,3 +11,4 @@ supabase/.branches/
 ai/data/
 ai/train/out/
 ai/models/
+demo/dist/
